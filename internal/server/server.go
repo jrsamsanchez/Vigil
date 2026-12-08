@@ -38,6 +38,9 @@ type Server struct {
 	// add routes under /api/ that require a signed-in user. Each pattern
 	// is a Go ServeMux pattern such as "GET /api/credentials".
 	Extra map[string]http.HandlerFunc
+	// Public adds routes that need no session: the scanners' API, which
+	// checks a join token or a scanner's key itself.
+	Public map[string]http.HandlerFunc
 	// Info is shown on the Status page.
 	Info func() map[string]any
 }
@@ -67,6 +70,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/status", s.authed(s.status, false))
 	for pattern, h := range s.Extra {
 		mux.HandleFunc(pattern, s.authed(h, false))
+	}
+	for pattern, h := range s.Public {
+		mux.HandleFunc(pattern, h)
 	}
 	for _, m := range []string{"GET", "POST", "PUT", "DELETE"} {
 		mux.HandleFunc(m+" /api/", func(w http.ResponseWriter, r *http.Request) {

@@ -208,8 +208,8 @@ func TestScanThroughAPI(t *testing.T) {
 	}
 	port := fakeRedis(t)
 	called := false
-	r.Credentialed = func(ctx context.Context, ids []string, res *model.ScanResult) []string {
-		called = len(ids) == 1 && ids[0] == "login1"
+	r.Credentialed = func(ctx context.Context, res *model.ScanResult) []string {
+		called = len(res.Services) == 1
 		return []string{"test warning"}
 	}
 	var sc store.Scan

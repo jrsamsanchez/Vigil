@@ -29,16 +29,22 @@ func LoadOrCreateCert(dir, certFile, keyFile string) (tls.Certificate, error) {
 		return tls.LoadX509KeyPair(certFile, keyFile)
 	}
 	cp, kp := filepath.Join(dir, "tls.crt"), filepath.Join(dir, "tls.key")
+	var key *ecdsa.PrivateKey
 	if c, err := tls.LoadX509KeyPair(cp, kp); err == nil {
 		if leaf, err := x509.ParseCertificate(c.Certificate[0]); err == nil && time.Until(leaf.NotAfter) > 30*24*time.Hour {
 			return c, nil
 		}
+		// Renew with the same key: scanners pin the key, not the
+		// certificate, so they keep trusting the server.
+		key, _ = c.PrivateKey.(*ecdsa.PrivateKey)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return tls.Certificate{}, err
 	}
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		return tls.Certificate{}, err
+	if key == nil {
+		var err error
+		if key, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader); err != nil {
+			return tls.Certificate{}, err
+		}
 	}
 	serial, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 120))
 	host, _ := os.Hostname()

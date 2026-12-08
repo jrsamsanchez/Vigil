@@ -50,7 +50,7 @@ func (h hostPorts) applies(c Credential) bool {
 // which CVEs apply, and makes findings. Hosts that cannot be signed in to
 // produce a warning naming the host and the login, never the secret. At
 // most MaxHosts hosts are scanned at once.
-func Run(ctx context.Context, q vulndb.Querier, want func(*model.Inventory), vault *Vault, ids []string,
+func Run(ctx context.Context, q vulndb.Querier, want func(*model.Inventory), vault Logins, ids []string,
 	services []model.Service, log *slog.Logger) (invs []*model.Inventory, findings []model.Finding, warnings []string) {
 	if log == nil {
 		log = slog.Default()

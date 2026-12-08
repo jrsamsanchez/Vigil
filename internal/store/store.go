@@ -45,6 +45,27 @@ type ScanRequest struct {
 	// Credentials names saved logins (by ID) to sign in to hosts with for
 	// a credentialed scan; empty means a network-only scan.
 	Credentials []string `json:"credentials,omitempty"`
+	// Scanner picks who scans: "" lets Vigil decide (each scanner its
+	// networks, the rest shared out), "local" is this server, anything
+	// else a scanner's ID.
+	Scanner string `json:"scanner,omitempty"`
+}
+
+// Part is the share of a scan one worker runs: this server ("local") or a
+// scanner. A scan without scanners has one part, run by the server.
+type Part struct {
+	ID      string   `json:"id"`
+	Targets []string `json:"targets"`
+	// Workers may run it; Worker runs it now, or ran it last.
+	Workers    []string  `json:"workers"`
+	Worker     string    `json:"worker,omitempty"`
+	Status     string    `json:"status"`
+	Error      string    `json:"error,omitempty"`
+	Attempts   int       `json:"attempts,omitempty"`
+	Started    time.Time `json:"started,omitzero"`
+	Finished   time.Time `json:"finished,omitzero"`
+	ProbesDone int       `json:"probes_done"`
+	ProbesAll  int       `json:"probes_all"`
 }
 
 // Scan is one scan's record.
@@ -63,6 +84,7 @@ type Scan struct {
 	KEV        int         `json:"kev"`
 	ProbesDone int         `json:"probes_done"`
 	ProbesAll  int         `json:"probes_all"`
+	Parts      []Part      `json:"parts,omitempty"`
 }
 
 // Finding states.
@@ -133,6 +155,11 @@ func Open(dir string) (*Store, error) {
 		// A scan that was running when Vigil stopped did not finish.
 		if sc.Status == ScanRunning || sc.Status == ScanQueued || sc.Status == ScanStopping {
 			sc.Status, sc.Error = ScanFailed, "Vigil stopped before the scan finished"
+			for i := range sc.Parts {
+				if p := &sc.Parts[i]; p.Status == ScanRunning || p.Status == ScanQueued || p.Status == ScanStopping {
+					p.Status = ScanFailed
+				}
+			}
 		}
 		s.scans[sc.ID] = sc
 	}
@@ -189,6 +216,26 @@ func (s *Store) SetProgress(id string, done, total int) {
 	}
 }
 
+// SetPartProgress records a part's discovery progress, and the scan's
+// as the sum of its parts', without writing to disk.
+func (s *Store) SetPartProgress(id, part string, done, total int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sc, ok := s.scans[id]
+	if !ok {
+		return
+	}
+	sc.ProbesDone, sc.ProbesAll = 0, 0
+	for i := range sc.Parts {
+		p := &sc.Parts[i]
+		if p.ID == part {
+			p.ProbesDone, p.ProbesAll = done, total
+		}
+		sc.ProbesDone += p.ProbesDone
+		sc.ProbesAll += p.ProbesAll
+	}
+}
+
 // Scan returns a copy of one scan.
 func (s *Store) Scan(id string) (Scan, bool) {
 	s.mu.Lock()
@@ -197,7 +244,7 @@ func (s *Store) Scan(id string) (Scan, bool) {
 	if !ok {
 		return Scan{}, false
 	}
-	return *sc, true
+	return sc.clone(), true
 }
 
 // Scans returns every scan, newest first.
@@ -206,10 +253,16 @@ func (s *Store) Scans() []Scan {
 	defer s.mu.Unlock()
 	out := make([]Scan, 0, len(s.scans))
 	for _, sc := range s.scans {
-		out = append(out, *sc)
+		out = append(out, sc.clone())
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Created.After(out[j].Created) })
 	return out
+}
+
+func (sc *Scan) clone() Scan {
+	c := *sc
+	c.Parts = append([]Part(nil), sc.Parts...)
+	return c
 }
 
 func (s *Store) saveScansLocked() error {
