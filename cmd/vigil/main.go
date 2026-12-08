@@ -19,12 +19,17 @@ import (
 	"time"
 
 	"github.com/jrsamsanchez/vigil/internal/discovery"
+	"github.com/jrsamsanchez/vigil/internal/fleet"
 	"github.com/jrsamsanchez/vigil/internal/intel"
 	"github.com/jrsamsanchez/vigil/internal/report"
 	"github.com/jrsamsanchez/vigil/internal/scan"
 	"github.com/jrsamsanchez/vigil/internal/scope"
 	"github.com/jrsamsanchez/vigil/internal/signalith"
 )
+
+// exitRemoved is the exit status of a scanner its server removed; the
+// systemd unit doesn't restart it.
+const exitRemoved = 3
 
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
@@ -80,6 +85,10 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "vigil:", err)
+		if fleet.IsRemoved(err) {
+			// The service manager must not restart a removed scanner.
+			os.Exit(exitRemoved)
+		}
 		os.Exit(1)
 	}
 }

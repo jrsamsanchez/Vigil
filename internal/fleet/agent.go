@@ -184,7 +184,11 @@ func (a *Agent) Loop(ctx context.Context) error {
 		hello := ThisHello(a.Version, slots)
 		hello.Running = a.runningIDs()
 		var ans PollAnswer
-		err := a.post(ctx, hc, "/api/scanner/v1/poll", hello, &ans, false)
+		path := "/api/scanner/v1/poll"
+		if !connected {
+			path += "?wait=0"
+		}
+		err := a.post(ctx, hc, path, hello, &ans, false)
 		var se *StatusError
 		switch {
 		case ctx.Err() != nil:
@@ -379,4 +383,11 @@ func sleep(ctx context.Context, d time.Duration) {
 	case <-ctx.Done():
 	case <-t.C:
 	}
+}
+
+// IsRemoved reports whether err means the server no longer knows this
+// scanner, so trying again is pointless.
+func IsRemoved(err error) bool {
+	var se *StatusError
+	return errors.As(err, &se) && se.Code == http.StatusUnauthorized
 }

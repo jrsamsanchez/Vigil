@@ -198,7 +198,11 @@ func (h *Hub) poll(w http.ResponseWriter, r *http.Request, id string) {
 	}
 	ans := PollAnswer{Name: name, Stop: h.Work.Reconcile(id, in.Running)}
 	free := in.Slots - len(in.Running) + len(ans.Stop)
-	wait := time.NewTimer(PollWait)
+	waitFor := PollWait
+	if r.URL.Query().Get("wait") == "0" {
+		waitFor = 0 // a scanner that just started says hello at once
+	}
+	wait := time.NewTimer(waitFor)
 	defer wait.Stop()
 	for {
 		woken := h.woken()

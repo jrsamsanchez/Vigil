@@ -67,6 +67,8 @@ Group={{user}}
 ExecStart={{bin}} scanner --data {{data}} --jobs {{jobs}}
 Restart=always
 RestartSec=5
+# 3: the server removed this scanner; join it again to use it.
+RestartPreventExitStatus=3
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes

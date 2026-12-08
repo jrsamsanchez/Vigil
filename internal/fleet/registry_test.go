@@ -108,7 +108,9 @@ func TestJoinOnceAndKey(t *testing.T) {
 	}
 
 	// Networks must be in scope; reach is worked out from its addresses.
-	inScope := func(p netip.Prefix) bool { return netip.MustParsePrefix("10.0.0.0/16").Contains(p.Addr()) && p.Bits() >= 16 }
+	inScope := func(p netip.Prefix) bool {
+		return netip.MustParsePrefix("10.0.0.0/16").Contains(p.Addr()) && p.Bits() >= 16
+	}
 	if _, err := r.Update(v.ID, "plant", []string{"192.168.0.0/24"}, inScope); err == nil {
 		t.Fatal("out-of-scope network accepted")
 	}

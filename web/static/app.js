@@ -413,12 +413,13 @@ const PAGES = {
   scans: pageScans,
   scope: pageScope,
   logins: pageLogins,
+  scanners: pageScanners,
   status: pageStatus,
   password: (v, main) => pagePassword(v, main),
 };
 
-const TITLES = { findings: 'Findings', hosts: 'Hosts', scans: 'Scans', scope: 'Scope', logins: 'Logins', status: 'Status', password: 'Change password' };
-const GROUPS = { findings: 'Monitor', hosts: 'Monitor', scans: 'Scan', scope: 'Scan', logins: 'Scan', status: 'Vigil', password: 'Account' };
+const TITLES = { findings: 'Findings', hosts: 'Hosts', scans: 'Scans', scope: 'Scope', scanners: 'Scanners', logins: 'Logins', status: 'Status', password: 'Change password' };
+const GROUPS = { findings: 'Monitor', hosts: 'Monitor', scans: 'Scan', scope: 'Scan', scanners: 'Scan', logins: 'Scan', status: 'Vigil', password: 'Account' };
 
 /** route draws the page the address names. soft keeps notices, for refreshes. */
 async function route(soft = false) {
@@ -547,7 +548,11 @@ async function refreshShell(force = false) {
   if (!force && Date.now() - shellAt < 15000) return;
   shellAt = Date.now();
   try {
-    const [open, scans, vdb] = await Promise.all([api('GET', '/api/findings?state=open'), api('GET', '/api/scans'), optional('/api/vulndb')]);
+    const [open, scans, vdb, fl] = await Promise.all([api('GET', '/api/findings?state=open'), api('GET', '/api/scans'), optional('/api/vulndb'), optional('/api/scanners')]);
+    const scn = $('#scanner-count');
+    const offline = fl.data ? (fl.data.scanners || []).filter((x) => x.state === 'offline').length : 0;
+    scn.hidden = !offline;
+    scn.textContent = offline ? `${offline} offline` : '';
     const list = open || [];
     const oc = $('#open-count');
     oc.hidden = !list.length;
@@ -1105,10 +1110,11 @@ function hostDetail(services, findings) {
 
 async function pageScans(v, main, arg) {
   if (arg && arg !== 'new') return pageScan(v, main, arg);
-  const [scans, scopeRes, creds] = await Promise.all([api('GET', '/api/scans'), api('GET', '/api/scope'), optional('/api/credentials')]);
+  const [scans, scopeRes, creds, fl] = await Promise.all([api('GET', '/api/scans'), api('GET', '/api/scope'), optional('/api/credentials'), optional('/api/scanners')]);
   const listBox = h('div');
   const noScope = !scopeRes || !(scopeRes.networks || []).length;
-  const form = scanForm(scopeRes, creds, noScope, refresh);
+  const fleet = fl.data || null;
+  const form = scanForm(scopeRes, creds, noScope, refresh, fleet);
 
   function drawList(items) {
     if (!items.length) {
@@ -1135,7 +1141,7 @@ async function pageScans(v, main, arg) {
       }
       return h('tr', null,
         h('td', { class: 'nowrap' }, h('a', { href: `#/scans/${encodeURIComponent(sc.id)}` }, fmtDate(sc.created)),
-          h('span', { class: 'cell-note' }, req.network ? `${req.network} · ` : '', `by ${sc.by || '—'}`)),
+          h('span', { class: 'cell-note' }, req.network ? `${req.network} · ` : '', `by ${sc.by || '—'}`, workersNote(sc, fleet))),
         h('td', null, h('span', { class: 'cell-mono', title: targets }, targets.length > 60 ? `${targets.slice(0, 60)}…` : targets)),
         h('td', null, scanStatusEl(sc.status), scanProgress(sc), msg),
         h('td', { class: 'num' }, sc.hosts ?? 0),
@@ -1183,7 +1189,37 @@ async function pageScans(v, main, arg) {
   }
 }
 
-function scanForm(scopeRes, creds, noScope, onStarted) {
+/** scannerNames maps scanner IDs to names. */
+function scannerNames(fleet) {
+  const m = new Map();
+  for (const x of (fleet && fleet.scanners) || []) m.set(x.id, x.name);
+  return m;
+}
+
+function workerName(id, names) {
+  if (!id || id === 'local') return 'this server';
+  return names.get(id) || 'a removed scanner';
+}
+
+/** workersNote says who scans, when it is not this server alone. */
+function workersNote(sc, fleet) {
+  const parts = sc.parts || [];
+  const ids = new Set();
+  for (const p of parts) for (const w of (p.worker ? [p.worker] : p.workers || [])) ids.add(w);
+  if (!ids.size || (ids.size === 1 && ids.has('local'))) return null;
+  const names = scannerNames(fleet);
+  const list = [...ids].map((w) => workerName(w, names));
+  return ` · ${list.length > 2 ? `${list.length} scanners` : list.join(' and ')}`;
+}
+
+const SCANNER_STATE = { ready: ['Ready', 'resolved'], busy: ['Scanning', 'in_progress'], offline: ['Offline', 'failed'] };
+
+function scannerStateEl(x) {
+  const [label, glyph] = SCANNER_STATE[x.state] || [x.state, 'pending'];
+  return h('span', { class: 'status', 'data-status': glyph }, label);
+}
+
+function scanForm(scopeRes, creds, noScope, onStarted, fleet) {
   const targets = textarea({ id: 'scan-targets', rows: '4', required: true, spellcheck: 'false', placeholder: '192.168.1.0/24\n10.0.0.5\nserver.example.com' }, 'textarea--mono');
   const portsSel = select(null,
     h('option', { value: 'top' }, 'Common ports (recommended)'),
@@ -1199,6 +1235,19 @@ function scanForm(scopeRes, creds, noScope, onStarted) {
   const gentle = h('input', { type: 'checkbox' });
   const passive = h('input', { type: 'checkbox' });
   const network = input({ type: 'text', placeholder: 'Office LAN', autocomplete: 'off' });
+
+  // Who scans, once scanners have joined.
+  let byField = null;
+  let bySel = null;
+  const scanners = (fleet && fleet.scanners) || [];
+  if (scanners.length) {
+    const label = (x) => `${x.name}${x.networks.length ? ` · ${x.networks.length === 1 ? x.networks[0] : plural(x.networks.length, 'network', 'networks')}` : ''}${x.state === 'offline' ? ' · offline' : ''}`;
+    bySel = select(null,
+      h('option', { value: '' }, 'Automatic (recommended)'),
+      h('option', { value: 'local' }, 'This server'),
+      scanners.map((x) => h('option', { value: x.id }, label(x))));
+    byField = field('Scanned by', bySel, 'Automatic: addresses in a scanner’s networks are scanned by that scanner; the rest is shared by this server and the scanners without networks.');
+  }
 
   // Saved logins, when this build has them.
   let credPart;
@@ -1229,7 +1278,8 @@ function scanForm(scopeRes, creds, noScope, onStarted) {
       h('div', { class: 'form-stack' },
         field('Targets', targets, 'One per line: addresses, ranges such as 192.168.1.0/24, or host names. Each must be inside the scope.'),
         field('Do not scan', skip, 'Optional. Addresses or ranges to leave out, such as fragile devices.'),
-        field('Network name', network, 'Optional label shown with the results, such as the site or VLAN.')),
+        field('Network name', network, 'Optional label shown with the results, such as the site or VLAN.'),
+        byField),
       h('div', { class: 'form-stack' },
         field('Ports', portsSel, 'Common ports covers the services most often exposed.'),
         portsCustomField,
@@ -1258,6 +1308,7 @@ function scanForm(scopeRes, creds, noScope, onStarted) {
     const body = { targets: t, ports, skip: lines(skip.value), gentle: gentle.checked, passive: passive.checked, network: network.value.trim() };
     const chosen = credBoxes.filter((c) => c.checked).map((c) => c.value);
     if (chosen.length) body.credentials = chosen;
+    if (bySel && bySel.value) body.scanner = bySel.value;
     submit.disabled = true;
     try {
       await api('POST', '/api/scans', body);
@@ -1274,8 +1325,9 @@ function scanForm(scopeRes, creds, noScope, onStarted) {
 }
 
 async function pageScan(v, main, id) {
-  const r = await api('GET', `/api/scans/${encodeURIComponent(id)}`);
+  const [r, fl] = await Promise.all([api('GET', `/api/scans/${encodeURIComponent(id)}`), optional('/api/scanners')]);
   if (!v.alive()) return;
+  const names = scannerNames(fl.data);
   const sc = r.scan || {};
   const res = r.result || null;
   const req = sc.request || {};
@@ -1324,7 +1376,9 @@ async function pageScan(v, main, id) {
           ['Gentle', yesNo(req.gentle)],
           ['Passive', yesNo(req.passive)],
           ['Logins', (req.credentials || []).length ? req.credentials.join(', ') : 'None (network only)'],
+          req.scanner ? ['Scanned by', workerName(req.scanner, names)] : null,
         ]))),
+      partsCard(sc, names),
       res ? [
         card({ title: 'Findings', sub: plural(findings.length, 'finding', 'findings'), flush: true },
           findings.length ? table([['Risk'], ['Severity'], ['Finding'], ['Exploited'], ['Confidence']],
@@ -1341,6 +1395,25 @@ async function pageScan(v, main, id) {
             : emptyEl('server', 'No open ports found', 'Check the targets and ports, and that no firewall drops Vigil’s connections.')),
       ] : (sc.status === 'done' ? alertEl('info', h('p', null, 'The detailed result of this scan is no longer available.')) : null)));
   if (ACTIVE_SCAN.has(sc.status)) v.later(2000, () => route(true));
+}
+
+/** partsCard lists the parts of a scan that scanners shared. */
+function partsCard(sc, names) {
+  const parts = sc.parts || [];
+  if (parts.length < 2 && !parts.some((p) => p.worker && p.worker !== 'local') && !parts.some((p) => (p.workers || []).some((w) => w !== 'local'))) return null;
+  const rows = parts.map((p) => {
+    const targets = (p.targets || []).join(', ');
+    const who = p.worker ? workerName(p.worker, names)
+      : `waiting for ${(p.workers || []).map((w) => workerName(w, names)).join(' or ')}`;
+    return h('tr', null,
+      h('td', { class: 'cell-mono' }, p.id),
+      h('td', null, h('span', { class: 'cell-mono', title: targets }, targets.length > 60 ? `${targets.slice(0, 60)}…` : targets)),
+      h('td', null, who, p.attempts > 1 ? h('span', { class: 'cell-note' }, `attempt ${p.attempts}`) : null),
+      h('td', null, scanStatusEl(p.status), scanProgress(p), p.error ? h('span', { class: 'cell-note', 'data-tone': 'danger' }, p.error) : null),
+      h('td', { class: 'age' }, duration(p.started, p.finished)));
+  });
+  return card({ title: 'Parts', sub: 'How the scan was shared out. A part waits for one of its scanners when they are busy or offline.', flush: true },
+    table([['Part'], ['Targets'], ['Scanned by'], ['Status'], ['Duration']], rows));
 }
 
 function servicesByHost(services) {
@@ -1533,10 +1606,244 @@ function credForm(c, onCancel) {
   return card({ title: editing ? `Edit "${c.name}"` : 'Add a login' }, form);
 }
 
+// ---------------------------------------------------------------- Scanners
+
+/** platformLabel names an operating system the way people do. */
+function platformLabel(os, arch) {
+  const name = { linux: 'Linux', windows: 'Windows', darwin: 'macOS' }[os] || os || '';
+  return arch ? `${name} ${arch}` : name;
+}
+
+async function pageScanners(v, main) {
+  const r = await optional('/api/scanners');
+  if (!v.alive()) return;
+  const head = pageHead('Scanners',
+    'Vigil scans alone by default. Add scanners to scan networks behind firewalls from inside them, or to share large scans out over more computers.',
+    r.missing ? null : btn('primary', 'Add a scanner', { onclick: () => addScannerDialog(r.data) }, 'plus'));
+  if (r.missing) {
+    return show(v, main, head, h('div', { class: 'card' }, emptyEl('network', 'Scanners are not available in this build', 'This server scans everything itself.')));
+  }
+  const d = r.data || {};
+  const list = d.scanners || [];
+  const settings = d.settings || {};
+  const editBox = h('div');
+
+  // This server's own part in scanning.
+  const local = h('input', { type: 'checkbox', checked: !!settings.local_scans });
+  local.addEventListener('change', async () => {
+    local.disabled = true;
+    try {
+      await api('PUT', '/api/scanners/settings', { local_scans: local.checked });
+      setNotice('ok', local.checked ? 'This server scans again.' : 'This server no longer scans: scanners do all the scanning.', false);
+      route(true);
+    } catch (e) {
+      if (!e.handled) setNotice('error', e.message, false);
+      local.checked = !local.checked;
+      local.disabled = false;
+    }
+  });
+
+  const rows = list.map((x) => {
+    const edit = btn('ghost', 'Edit', { sm: true });
+    edit.addEventListener('click', () => drawEdit(x));
+    const del = btn('ghost', 'Remove', { sm: true });
+    del.addEventListener('click', async () => {
+      if (!window.confirm(`Remove the scanner "${x.name}"? Its key stops working at once, and parts it is scanning go to other scanners. To use that computer again, join it with a new line.`)) return;
+      del.disabled = true;
+      try {
+        await api('DELETE', `/api/scanners/${encodeURIComponent(x.id)}`);
+        setNotice('ok', `Removed "${x.name}". You can now uninstall Vigil from ${x.hostname || 'that computer'}.`);
+        route();
+      } catch (e) {
+        if (!e.handled) setNotice('error', e.message);
+        del.disabled = false;
+      }
+    });
+    const nets = x.networks.length
+      ? h('div', { class: 'net-list' }, x.networks.map((n) => h('span', { class: 'net' },
+        h('span', { class: 'cell-mono' }, n),
+        x.reach && x.reach[n] === 'routed'
+          ? h('span', { class: 'cell-note', 'data-tone': 'warning', title: 'The scanner has no address on this network: its scans cross routers and firewalls, which decide what it sees.' }, 'through a router')
+          : h('span', { class: 'cell-note' }, 'on its network'))))
+      : h('span', { class: 'muted' }, 'Shares the scans of every other network');
+    return h('tr', null,
+      h('td', null, h('div', { class: 'cell-title' }, x.name),
+        h('span', { class: 'cell-note' }, [x.hostname, platformLabel(x.os, x.arch), x.version ? `Vigil ${x.version}` : null].filter(Boolean).join(' · '))),
+      h('td', null, scannerStateEl(x),
+        h('span', { class: 'cell-note' }, x.state === 'offline'
+          ? (isZeroTime(x.last_seen) ? 'never connected' : ['last seen ', timeEl(x.last_seen)])
+          : `${x.running ? `${plural(x.running, 'part', 'parts')} running · ` : ''}${plural(x.slots || 1, 'part', 'parts')} at once`)),
+      h('td', null, nets),
+      h('td', { class: 'nowrap' }, x.from ? h('span', { class: 'cell-mono' }, x.from) : h('span', { class: 'subtle' }, '—')),
+      h('td', { class: 'num nowrap' }, edit, del));
+  });
+
+  function drawEdit(x) {
+    const name = input({ type: 'text', required: true, value: x.name, autocomplete: 'off' });
+    const nets = textarea({ rows: '5', spellcheck: 'false', value: x.networks.join('\n'), placeholder: '10.20.0.0/16\n192.168.50.0/24' }, 'textarea--mono');
+    const err = h('div');
+    const save = btn('primary', 'Save', { type: 'submit' });
+    const cancel = btn('ghost', 'Cancel', { onclick: () => editBox.replaceChildren() });
+    const form = h('form', { class: 'form-stack' }, err,
+      field('Name', name),
+      field('Networks (its zone)', nets, 'Optional. One per line, inside the scope. Addresses in these networks are scanned only by this scanner (or another with the same network). Leave empty to share the scans of every network no scanner has.'),
+      h('div', { class: 'form-actions' }, save, cancel));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      err.replaceChildren();
+      save.disabled = true;
+      try {
+        await api('PUT', `/api/scanners/${encodeURIComponent(x.id)}`, { name: name.value.trim(), networks: lines(nets.value) });
+        setNotice('ok', `Saved "${name.value.trim()}".`);
+        route();
+      } catch (e) {
+        if (!e.handled) err.replaceChildren(alertEl('error', h('p', null, e.message)));
+        save.disabled = false;
+      }
+    });
+    editBox.replaceChildren(card({ title: `Edit ${x.name}` }, form));
+    editBox.scrollIntoView({ block: 'start' });
+    name.focus();
+  }
+
+  const online = list.filter((x) => x.state !== 'offline').length;
+  show(v, main, head,
+    h('div', { class: 'page-body' },
+      list.length ? h('div', { class: 'kpis kpis--4' },
+        kpi('network', 'Scanners', list.length, `${online} online`),
+        kpi('circle-alert', 'Offline', list.length - online, 'parts wait for them, or go to others', 'warning'),
+        kpi('radar', 'Scanning now', list.filter((x) => x.state === 'busy').length, 'scanners with a part running'),
+        kpi('crosshair', 'Zones', list.filter((x) => x.networks.length).length, 'scanners with their own networks')) : null,
+      card({ title: 'Scanners', sub: list.length ? 'Scanners ask this server for work over HTTPS; nothing connects to them.' : null, flush: true },
+        list.length ? table([['Scanner'], ['State'], ['Networks'], ['Connects from'], [h('span', { class: 'sr-only' }, 'Actions')]], rows)
+          : emptyEl('network', 'No scanners yet', 'This server scans every network itself. Add a scanner inside a network zone this server can’t reach, or to share big scans.',
+            btn('primary', 'Add a scanner', { onclick: () => addScannerDialog(d) }, 'plus'))),
+      editBox,
+      card({ title: 'This server' }, h('div', { class: 'form-stack' },
+        checkField(local, 'This server scans too',
+          'It takes its share of every network no scanner has in its zone. Turn it off to leave all scanning to scanners without networks, for example when this server sits outside the networks.'),
+        h('p', { class: 'hint' }, 'Every scan’s results come back to this server, which matches them to vulnerabilities with its own database, so scanners need no internet access.')))));
+  if (list.length) v.later(10000, () => route(true));
+}
+
+/** addScannerDialog makes the line that joins a new scanner, and follows it. */
+function addScannerDialog(d) {
+  const server = d.server || {};
+  const settings = d.settings || {};
+  const st = { platform: server.os === 'windows' ? 'windows' : 'linux', made: null, timer: 0 };
+  const dlg = h('dialog', { class: 'modal modal--wide', 'aria-labelledby': 'as-title' });
+  const body = h('div', { class: 'modal__body' });
+  const close = () => { clearInterval(st.timer); dlg.close(); };
+  dlg.addEventListener('close', () => { clearInterval(st.timer); dlg.remove(); if (st.made) route(true); });
+  add(dlg, [
+    h('div', { class: 'modal__head' },
+      h('div', { style: null }, h('h2', { class: 'modal__title', id: 'as-title' }, 'Add a scanner'),
+        h('p', { class: 'modal__desc' }, 'Run one line on the new computer. It installs Vigil as a service that asks this server for work.')),
+      h('button', { type: 'button', class: 'btn btn--ghost btn--icon btn--sm', 'aria-label': 'Close', onclick: close }, icon('x'))),
+    body,
+    h('div', { class: 'modal__foot' }, btn('secondary', 'Close', { onclick: close }))]);
+
+  const origin = location.origin;
+  const url = input({ type: 'url', value: settings.server_url || (/^https:\/\/(localhost|127\.|\[::1\])/.test(origin) ? '' : origin),
+    placeholder: 'https://vigil.example.com:8443', spellcheck: 'false', autocomplete: 'off' });
+
+  function codeBlock(text) {
+    const copyBtn = btn('ghost', 'Copy', { sm: true }, 'copy');
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.lastChild.textContent = 'Copied';
+      } catch {
+        copyBtn.lastChild.textContent = 'Select and copy it';
+      }
+      setTimeout(() => { copyBtn.lastChild.textContent = 'Copy'; }, 2000);
+    });
+    return h('div', { class: 'cmd' }, h('pre', { class: 'cmd__text' }, text), h('div', { class: 'cmd__bar' }, copyBtn));
+  }
+
+  function draw() {
+    const kids = [];
+    if (server.loopback) {
+      kids.push(alertEl('warn', h('p', null, 'This server listens on this computer only, so no scanner can reach it. Restart it with ',
+        h('code', null, '--listen :8443'), ' (or VIGIL_LISTEN), and let the scanners reach that port through your firewalls.')));
+    }
+    const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'The new computer runs' },
+      [['linux', 'Linux'], ['windows', 'Windows']].map(([id, label]) => {
+        const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(st.platform === id) }, label);
+        b.addEventListener('click', () => { st.platform = id; draw(); });
+        return b;
+      }));
+    kids.push(h('div', { class: 'grid-2' },
+      field('Address scanners reach this server at', url, 'As the new computer sees it: a name or address on your network, and the port.'),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'The new computer runs'), seg,
+        h('p', { class: 'hint' }, st.platform === 'linux' ? 'With systemd: Debian, Ubuntu, RHEL, Rocky, Alma, Fedora, SUSE.' : 'Windows Server 2019 or later, or Windows 10 or 11.'))));
+    if (!st.made) {
+      const err = h('div');
+      const make = btn('primary', 'Make the line', {}, 'key-round');
+      make.addEventListener('click', async () => {
+        err.replaceChildren();
+        make.disabled = true;
+        try {
+          st.made = await api('POST', '/api/scanners/tokens', { server_url: url.value.trim() });
+          st.timer = setInterval(watch, 2000);
+          draw();
+        } catch (e) {
+          if (!e.handled) err.replaceChildren(alertEl('error', h('p', null, e.message)));
+          make.disabled = false;
+        }
+      });
+      kids.push(err, h('div', { class: 'form-actions' }, make, h('span', { class: 'subtle' }, 'The line holds a token that works once, for 60 minutes.')));
+    } else {
+      const ln = st.made.lines || {};
+      const needs = st.platform === 'linux' ? ln.linux_needs_program : ln.windows_needs_program;
+      kids.push(h('p', null, st.platform === 'windows' ? 'In PowerShell opened with Run as administrator on the new computer:' : 'In a terminal on the new computer (it asks for your sudo password):'));
+      if (needs) {
+        kids.push(alertEl('warn', h('p', null, `This server runs ${platformLabel(server.os, server.arch)}, so it can’t hand out the ${st.platform === 'windows' ? 'Windows' : 'Linux'} program: put vigil${st.platform === 'windows' ? '.exe' : ''} of the same version (${server.version || 'this version'}) on the new computer first, and run the line in its folder.`)));
+      }
+      kids.push(codeBlock(st.platform === 'windows' ? ln.windows : ln.linux));
+      kids.push(h('p', { class: 'hint' }, needs ? 'It joins this server and installs the scanner as a service that starts with the computer.'
+        : 'It downloads Vigil from this server, checks the download is the program this server runs, joins, and installs the scanner as a service that starts with the computer.',
+      ` Works once, until ${fmtDate(st.made.expires)}. Anyone with it can add a scanner, so don’t share it.`));
+      kids.push(h('details', { class: 'disclosure' }, h('summary', null, 'Another system, or no service'),
+        h('div', { class: 'disclosure__body' }, h('p', { class: 'hint' }, 'With the vigil program on the computer, join it and run the scanner yourself (any system Vigil builds for):'),
+          codeBlock(ln.manual))));
+      kids.push(st.used ? (st.used.state === 'offline'
+        ? alertEl('warn', h('p', null, h('b', null, `${st.used.name} joined`), ' but has not asked for work yet. Check that its service is running.'))
+        : alertEl('ok', h('p', null, h('b', null, `${st.used.name} joined and is ready. `), 'It already takes its share of scans. To make it scan a network zone only, ',
+          h('a', { href: '#/scanners', onclick: close }, 'edit it'), ' and list its networks.')))
+        : h('div', { class: 'live' }, h('span', { class: 'pulse', 'aria-hidden': 'true' }), h('span', null, 'Waiting for the new scanner to use the line… This updates by itself.')));
+    }
+    body.replaceChildren(...kids);
+  }
+
+  async function watch() {
+    try {
+      const r = await api('GET', '/api/scanners');
+      const tok = (r.tokens || []).find((t) => t.id === st.made.id);
+      if (tok && tok.used_by) {
+        const x = (r.scanners || []).find((s) => s.id === tok.used_by);
+        if (x) {
+          st.used = x;
+          if (x.state !== 'offline') clearInterval(st.timer);
+          draw();
+        }
+      }
+    } catch { /* keep waiting */ }
+  }
+
+  draw();
+  document.body.appendChild(dlg);
+  dlg.showModal();
+  url.focus();
+}
+
 // ---------------------------------------------------------------- Status
 
 const STATUS_KEYS = {
   version: ['Version', (x) => String(x)],
+  scanners: ['Scanners', (x) => (x ? [String(x), ' joined. ', h('a', { href: '#/scanners' }, 'See scanners')] : ['None: this server scans alone. ', h('a', { href: '#/scanners' }, 'Add a scanner')])],
+  scanners_online: ['Scanners online', (x) => String(x)],
+  this_server_scans: ['This server scans', (x) => (x ? 'Yes' : 'No: scanners do all the scanning')],
   data_folder: ['Data folder', (x) => h('span', { class: 'mono' }, String(x))],
   cve_lookups: ['CVE lookups', (x) => (x ? 'On: versions are matched to CVEs in the National Vulnerability Database'
     : 'Off: scans list ports and software without CVEs. Start Vigil without --no-cve to turn them on.')],

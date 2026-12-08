@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jrsamsanchez/vigil/internal/fleet"
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
@@ -212,9 +213,11 @@ func (s *service) Execute(_ []string, req <-chan svc.ChangeRequest, status chan<
 	for {
 		select {
 		case err := <-done:
-			if err != nil {
+			if err != nil && !fleet.IsRemoved(err) {
+				// Recovery actions restart it.
 				return true, 1
 			}
+			// Stopped, or removed by its server: stay stopped.
 			return false, 0
 		case c := <-req:
 			switch c.Cmd {
