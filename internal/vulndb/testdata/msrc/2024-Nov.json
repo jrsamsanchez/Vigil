@@ -1,0 +1,24 @@
+{
+ "DocumentTitle": {"Value": "November 2024 Security Updates"},
+ "DocumentTracking": {"Identification": {"ID": {"Value": "2024-Nov"}}, "InitialReleaseDate": "2024-11-12T08:00:00Z", "CurrentReleaseDate": "2024-11-20T08:00:00Z"},
+ "ProductTree": {
+   "FullProductName": [
+     {"ProductID": "12244", "Value": "Windows 11 Version 23H2 for x64-based Systems"},
+     {"ProductID": "11568", "Value": "Windows 10 Version 22H2 for x64-based Systems"},
+     {"ProductID": "11923", "Value": "Windows Server 2022"}]
+ },
+ "Vulnerability": [
+  {"Title": {"Value": "NTLM Hash Disclosure Spoofing Vulnerability"}, "CVE": "CVE-2024-43451",
+   "Threats": [{"Description": {"Value": "Important"}, "ProductID": ["12244", "11568"], "Type": "3"}],
+   "CVSSScoreSets": [{"BaseScore": 6.5, "Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N", "ProductID": ["12244", "11568"]}],
+   "Remediations": [
+     {"Description": {"Value": "5046633"}, "ProductID": ["12244"], "Type": 2, "SubType": "Security Update", "FixedBuild": "10.0.22631.4460"},
+     {"Description": {"Value": "5046613"}, "ProductID": ["11568"], "Type": 2, "SubType": "Security Update", "FixedBuild": "10.0.19045.5131"}]},
+  {"Title": {"Value": "Windows Task Scheduler Elevation of Privilege Vulnerability"}, "CVE": "CVE-2024-49039",
+   "Threats": [{"Description": {"Value": "Important"}, "ProductID": ["12244"], "Type": 3}],
+   "CVSSScoreSets": [{"BaseScore": 8.8, "ProductID": ["12244"]}],
+   "Remediations": [
+     {"Description": {"Value": "5046633"}, "ProductID": ["12244"], "Type": 2, "SubType": "Security Update", "FixedBuild": "10.0.22631.4460"},
+     {"Description": {"Value": "5046617"}, "ProductID": ["12244"], "Type": 2, "SubType": "Security Update", "FixedBuild": "10.0.22621.4460"}]}
+ ]
+}

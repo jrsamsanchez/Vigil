@@ -14,19 +14,21 @@ grows in the order below.
 - NVD CVE matching (shared with Signalith), CISA KEV and EPSS ranking, caching
 - Text and JSON reports; results sent to Signalith over HEC
 
+## Done in 0.2
+
+- Web interface inside the binary: findings, hosts, scans, scope, logins, status
+- HTTPS on first start, a generated admin password that must be changed, sign-in limits
+- Findings tracked across scans: fixed, reopened, accepted, false positive
+- Credentialed scans over SSH and WinRM with encrypted logins, no agent
+- Local vulnerability database: NVD, KEV, EPSS, OSV distribution advisories, Microsoft updates; offline mirrors
+
 ## Next
 
-1. **Management:** an embedded store, scan history and diffs, finding states (open,
-   fixed, accepted, false positive) that rescans close and reopen, and the web interface
-   in plain JavaScript inside the binary, as Signalith's is.
-2. **Scheduling and zones:** scheduled scans; `vigil scanner` inside a network zone
-   reporting to one server.
-3. **Authenticated checks:** installed packages over SSH and WinRM matched to
-   distribution advisories from OSV.dev (the method Signalith uses for osquery hosts),
-   which settles `version_only` matches.
-4. **More coverage:** a YAML check format with many more safe checks, UDP discovery,
-   more fingerprints, offline feed files and a built-in KEV snapshot.
-5. **Signalith:** a change in Signalith that files `vigil:scan` events under
+1. **Scheduling and zones:** scheduled scans; `vigil scanner` inside a network zone
+   reporting to one server; more than one user with roles; passkeys.
+2. **More coverage:** a YAML check format with many more safe checks, UDP discovery,
+   more fingerprints, a built-in KEV snapshot, macOS and Windows application advisories.
+3. **Signalith:** a change in Signalith that files `vigil:scan` events under
    Vulnerabilities, and Vigil as a scanner choice next to Nmap and OpenVAS.
-6. **Releases:** signed release files with an SBOM and build provenance, packages for
+4. **Releases:** signed release files with an SBOM and build provenance, packages for
    Linux and Windows, a container image.

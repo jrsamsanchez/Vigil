@@ -37,6 +37,13 @@ type Runner struct {
 	Store *store.Store
 	Intel Intel
 	Log   *slog.Logger
+	// Local is the local vulnerability database (nil: live lookups only).
+	Local scan.Local
+	// Credentialed signs in to hosts with the saved logins ids and returns
+	// the findings from their installed packages, with network findings
+	// settled by them. main sets it (credscan imports server, so server
+	// cannot import credscan). Nil means credentialed scans are off.
+	Credentialed func(ctx context.Context, ids []string, res *model.ScanResult) []string
 	// Discovery overrides discovery options (tests).
 	Discovery func(*discovery.Options)
 
@@ -81,15 +88,16 @@ func (r *Runner) Enqueue(req store.ScanRequest, by string) (store.Scan, error) {
 	if err := r.Store.AddScan(sc); err != nil {
 		return store.Scan{}, err
 	}
+	queued := *sc // the runner changes sc from now on
 	select {
 	case r.queue <- sc.ID:
 	default:
 		_ = r.Store.UpdateScan(sc.ID, func(s *store.Scan) {
 			s.Status, s.Error = store.ScanFailed, "too many scans are waiting; try again later"
 		})
-		return *sc, errors.New("too many scans are waiting; try again later")
+		return queued, errors.New("too many scans are waiting; try again later")
 	}
-	return *sc, nil
+	return queued, nil
 }
 
 // Stop cancels a queued or running scan.
@@ -169,13 +177,20 @@ func (r *Runner) run(parent context.Context, id string) {
 
 	res, err := scan.Run(ctx, scan.Options{
 		Targets: sc.Request.Targets, Skip: sc.Request.Skip, Scope: allow, Discovery: d,
-		PassiveOnly: sc.Request.Passive, NVD: r.Intel.NVD, Cache: r.Intel.Cache,
+		PassiveOnly: sc.Request.Passive, Local: r.Local, NVD: r.Intel.NVD, Cache: r.Intel.Cache,
 		KEVURL: r.Intel.KEVURL, EPSSURL: r.Intel.EPSSURL, HTTP: r.Intel.HTTP, Log: r.Log,
 		Progress: func(done, total int) { r.Store.SetProgress(id, done, total) },
 	})
 	if err != nil {
 		fail(err)
 		return
+	}
+	if len(sc.Request.Credentials) > 0 {
+		if r.Credentialed == nil {
+			res.Warnings = append(res.Warnings, "Credentialed scans are not available in this build.")
+		} else {
+			res.Warnings = append(res.Warnings, r.Credentialed(ctx, sc.Request.Credentials, res)...)
+		}
 	}
 	targets, _ := allow.Expand(ctx, nil, sc.Request.Targets)
 	ips := map[string]bool{}
@@ -222,7 +237,16 @@ func covered(res *model.ScanResult, ips map[string]bool) func(model.Finding) boo
 			active[c.ID] = true
 		}
 	}
+	settled := map[string]bool{}
+	for _, ip := range res.Settled {
+		settled[ip] = true
+	}
 	return func(f model.Finding) bool {
+		if f.Port == 0 {
+			// A host-level package finding is gone only when this scan
+			// read the host's packages and matched them.
+			return ips[f.IP] && settled[f.IP]
+		}
 		if !ips[f.IP] || !ports[f.Port] {
 			return false
 		}

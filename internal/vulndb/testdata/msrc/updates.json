@@ -1,0 +1,6 @@
+{"@odata.context":"https://api.msrc.microsoft.com/cvrf/v3.0/$metadata#updates","value":[
+ {"ID":"2024-Nov","Alias":"2024-Nov","DocumentTitle":"November 2024 Security Updates","Severity":null,"InitialReleaseDate":"2024-11-12T08:00:00Z","CurrentReleaseDate":"2024-11-20T08:00:00Z","CvrfUrl":"https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2024-Nov"},
+ {"ID":"2024-Oct","Alias":"2024-Oct","DocumentTitle":"October 2024 Security Updates","Severity":null,"InitialReleaseDate":"2024-10-08T07:00:00Z","CurrentReleaseDate":"2024-10-22T07:00:00Z","CvrfUrl":"https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2024-Oct"},
+ {"ID":"2019-Jan","Alias":"2019-Jan","DocumentTitle":"January 2019 Security Updates","Severity":null,"InitialReleaseDate":"2019-01-08T08:00:00Z","CurrentReleaseDate":"2019-01-08T08:00:00Z","CvrfUrl":"https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2019-Jan"},
+ {"ID":"../../evil","InitialReleaseDate":"2024-11-12T08:00:00Z","CurrentReleaseDate":"2024-11-12T08:00:00Z"}
+]}

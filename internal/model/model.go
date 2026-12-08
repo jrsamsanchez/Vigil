@@ -99,8 +99,13 @@ type ScanResult struct {
 	Passive bool  `json:"passive,omitempty"`
 	// CVEChecked is true when every CVE lookup succeeded, so a CVE missing
 	// from this scan really is gone.
-	CVEChecked bool     `json:"cve_checked"`
-	Warnings   []string `json:"warnings,omitempty"`
+	CVEChecked bool `json:"cve_checked"`
+	// Inventories are what credentialed scans read from hosts, and
+	// Settled lists the addresses whose package data could be matched (so
+	// their package findings are complete).
+	Inventories []*Inventory `json:"inventories,omitempty"`
+	Settled     []string     `json:"settled,omitempty"`
+	Warnings    []string     `json:"warnings,omitempty"`
 }
 
 // SeverityFromCVSS maps a CVSS v3 base score to a qualitative severity.

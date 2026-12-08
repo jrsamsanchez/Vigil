@@ -26,10 +26,22 @@ weaknesses, and ranks everything so the few findings attackers actually use come
   standalone tool, and it can send its results to a Signalith server in Signalith's own
   Vulnerabilities fields ([how](docs/signalith.md)).
 
+- **A web interface built in.** Findings ranked by risk, hosts, scans with live progress,
+  the scope, saved logins and data sources, in plain JavaScript inside the binary. Findings
+  are tracked across scans: fixed when a scan no longer finds them, reopened if they come
+  back, or marked accepted or false positive with a note.
+- **Signed-in scans without an agent.** With a saved login, Vigil signs in over SSH (Linux,
+  macOS) or WinRM over HTTPS (Windows), runs only read-only commands to list installed
+  packages and updates, and matches them to the distribution's or Microsoft's advisories
+  ([how](docs/credentialed-scans.md)).
+- **A local vulnerability database.** NVD, CISA KEV, EPSS, OSV distribution advisories
+  (Debian, Ubuntu, Red Hat, AlmaLinux, Rocky Linux, Alpine) and Microsoft's security updates
+  are kept in the data folder and updated daily, so scans match offline
+  ([how](docs/vulnerability-database.md)).
+
 > Vigil is a personal project by Samuel Sanchez Jr., written with Claude Code, and it is
-> early software: the first version is a command line scanner. The plan for the web
-> interface, scheduled scans, finding tracking and authenticated checks is in the
-> [roadmap](docs/roadmap.md). Issues and feedback are welcome.
+> early software that has not been tried against many real networks yet. The
+> [roadmap](docs/roadmap.md) says what comes next. Issues and feedback are welcome.
 
 ## Quick start
 
@@ -39,7 +51,19 @@ It needs the Go version in [`go.mod`](go.mod) or newer.
 git clone https://github.com/jrsamsanchez/vigil.git
 cd vigil
 go build -o vigil ./cmd/vigil
+./vigil serve
 ```
+
+Open <https://localhost:8443> and sign in as `vigiladmin` with the password the first
+start prints (`./vigil initial-password` shows it again); you then choose your own. The
+browser warns about the certificate Vigil made for itself until you trust it, or start it
+with `--cert` and `--key` of your own. `--listen :8443` lets other computers reach it, and
+`--data` picks the data folder (default: your user's config folder, or `VIGIL_DATA`).
+
+On the **Scope** page, list the networks and domains you are authorized to scan, then
+start a scan on **Scans**.
+
+### From the command line
 
 List what you are authorized to scan in a scope file (see
 [examples/scope.yaml](examples/scope.yaml)), then scan:

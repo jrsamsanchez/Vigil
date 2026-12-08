@@ -26,7 +26,8 @@ const AdminUser = "vigiladmin"
 // MinPasswordLen is the shortest password people may choose.
 const MinPasswordLen = 12
 
-const pbkdf2Iterations = 600_000
+// pbkdf2Iterations is a variable so tests can lower it.
+var pbkdf2Iterations = 600_000
 
 // account is the stored sign-in of the admin.
 type account struct {

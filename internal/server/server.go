@@ -68,6 +68,11 @@ func (s *Server) Handler() http.Handler {
 	for pattern, h := range s.Extra {
 		mux.HandleFunc(pattern, s.authed(h, false))
 	}
+	for _, m := range []string{"GET", "POST", "PUT", "DELETE"} {
+		mux.HandleFunc(m+" /api/", func(w http.ResponseWriter, r *http.Request) {
+			writeErr(w, http.StatusNotFound, "no such API route")
+		})
+	}
 	return securityHeaders(mux)
 }
 

@@ -33,7 +33,11 @@ type Options struct {
 	Discovery   discovery.Options
 	PassiveOnly bool // skip checks that send requests beyond discovery
 
-	// Intel; a nil NVD turns CVE lookups off.
+	// Local is the local vulnerability database. When set, CVE, KEV and
+	// EPSS answers come from it; a product it has not synced yet falls
+	// back to NVD (when set).
+	Local Local
+	// Intel; a nil NVD (and no Local) turns CVE lookups off.
 	NVD      *intel.NVD
 	Cache    *intel.Cache
 	KEVURL   string // "" for CISA's; "off" to skip
@@ -41,6 +45,14 @@ type Options struct {
 	HTTP     *http.Client
 	Log      *slog.Logger
 	Progress func(done, total int)
+}
+
+// Local is the part of the local vulnerability database a scan uses
+// (vulndb.Querier has it).
+type Local interface {
+	ProductCVEs(ctx context.Context, part, vendor, product string) ([]intel.CVE, error)
+	KEV(cve string) (intel.KEVEntry, bool)
+	EPSS(cve string) (intel.EPSSScore, bool)
 }
 
 // Run performs the scan. Lookups that fail are logged and the scan carries
@@ -78,8 +90,8 @@ func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
 	}
 	findings := checks.Run(ctx, svcs, o.PassiveOnly, checks.Env{})
 	// A check can identify software (Redis INFO), so match CVEs after it.
-	if o.NVD != nil {
-		cveFindings, err := matchCVEs(ctx, o.NVD, o.Cache, svcs, res.StartedAt)
+	if o.NVD != nil || o.Local != nil {
+		cveFindings, err := matchCVEs(ctx, o.Local, o.NVD, o.Cache, svcs, res.StartedAt)
 		if err != nil {
 			log.Warn("CVE lookups failed; the results list hosts, ports and software without CVEs", "err", err)
 			res.Warnings = append(res.Warnings, "Some CVE lookups failed, so CVEs may be missing: "+err.Error())
@@ -88,7 +100,7 @@ func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
 		}
 		findings = append(findings, cveFindings...)
 	}
-	res.Warnings = append(res.Warnings, enrich(ctx, log, httpc, o, findings)...)
+	res.Warnings = append(res.Warnings, Enrich(ctx, log, httpc, o, findings)...)
 	risk.Rank(findings)
 
 	sort.Slice(svcs, func(i, j int) bool {
@@ -121,7 +133,7 @@ func skip(ts []scope.Target, skips []string) ([]scope.Target, error) {
 
 // matchCVEs looks each product up once and matches every service's
 // version against the CVEs' version ranges.
-func matchCVEs(ctx context.Context, nvd *intel.NVD, cache *intel.Cache, svcs []model.Service, now time.Time) ([]model.Finding, error) {
+func matchCVEs(ctx context.Context, local Local, nvd *intel.NVD, cache *intel.Cache, svcs []model.Service, now time.Time) ([]model.Finding, error) {
 	byProduct := map[string][]intel.CVE{}
 	var firstErr error
 	var out []model.Finding
@@ -135,6 +147,17 @@ func matchCVEs(ctx context.Context, nvd *intel.NVD, cache *intel.Cache, svcs []m
 		}
 		key := c.Key()
 		cves, seen := byProduct[key]
+		if !seen && local != nil {
+			var err error
+			if cves, err = local.ProductCVEs(ctx, c.Part, c.Vendor, c.Product); err == nil {
+				byProduct[key], seen = cves, true
+			} else if nvd == nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				byProduct[key], seen = nil, true
+			}
+		}
 		if !seen {
 			if cache == nil || !cache.Get("nvd-product:"+key, 24*time.Hour, &cves) {
 				var err error
@@ -188,8 +211,9 @@ func matchCVEs(ctx context.Context, nvd *intel.NVD, cache *intel.Cache, svcs []m
 	return out, firstErr
 }
 
-// enrich adds CISA KEV and FIRST EPSS data to CVE findings.
-func enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options, fs []model.Finding) (warnings []string) {
+// Enrich adds CISA KEV and FIRST EPSS data to CVE findings, from the
+// local database when it has them, else from the feeds.
+func Enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options, fs []model.Finding) (warnings []string) {
 	var cves []string
 	seen := map[string]bool{}
 	for _, f := range fs {
@@ -199,6 +223,22 @@ func enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options
 		}
 	}
 	if len(cves) == 0 {
+		return nil
+	}
+	if o.Local != nil {
+		for i := range fs {
+			if fs[i].CVE == "" {
+				continue
+			}
+			if e, ok := o.Local.KEV(fs[i].CVE); ok {
+				fs[i].KEV = true
+				fs[i].Ransomware = strings.EqualFold(e.KnownRansomware, "Known")
+				fs[i].KEVDue = e.DueDate
+			}
+			if s, ok := o.Local.EPSS(fs[i].CVE); ok {
+				fs[i].EPSS, fs[i].EPSSPctl = s.EPSS, s.Percentile
+			}
+		}
 		return nil
 	}
 	if o.KEVURL != "off" {

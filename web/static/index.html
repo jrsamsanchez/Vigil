@@ -1,1 +1,40 @@
-<!doctype html><title>Vigil</title>
+<!doctype html>
+<!-- Copyright 2026 The Vigil authors
+     SPDX-License-Identifier: Apache-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Vigil</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar" id="topbar" hidden>
+  <div class="brand"><a href="#/findings" class="brand-link">Vigil</a></div>
+  <nav aria-label="Main">
+    <ul class="nav">
+      <li><a href="#/findings" data-route="findings">Findings</a></li>
+      <li><a href="#/hosts" data-route="hosts">Hosts</a></li>
+      <li><a href="#/scans" data-route="scans">Scans</a></li>
+      <li><a href="#/scope" data-route="scope">Scope</a></li>
+      <li><a href="#/logins" data-route="logins">Logins</a></li>
+      <li><a href="#/status" data-route="status">Status</a></li>
+    </ul>
+  </nav>
+  <div class="session">
+    <span class="who" id="who"></span>
+    <a href="#/password" class="quiet-link">Change password</a>
+    <button type="button" class="btn btn-small" id="signout">Sign out</button>
+  </div>
+</header>
+<div class="notice-area" id="notice" role="status" aria-live="polite"></div>
+<main id="main" tabindex="-1">
+  <p class="loading">Loading…</p>
+  <noscript><p>Vigil's web interface needs JavaScript.</p></noscript>
+</main>
+</body>
+</html>
