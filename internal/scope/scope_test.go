@@ -6,6 +6,8 @@ package scope
 import (
 	"context"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -62,13 +64,13 @@ func TestEmptyAllowlistRefused(t *testing.T) {
 	if _, err := New(nil, nil); err == nil {
 		t.Fatal("an empty allowlist was accepted")
 	}
-	if _, err := New(nil, []string{"*"}); err == nil {
+	if _, err := New([]string{"192.0.2.0/24"}, []string{"*"}); err == nil {
 		t.Fatal("a wildcard-everything domain was accepted")
 	}
 }
 
 func TestWildcardDomain(t *testing.T) {
-	a, _ := New(nil, []string{"*.example.com"})
+	a, _ := New([]string{"192.0.2.0/24"}, []string{"*.example.com"})
 	for host, want := range map[string]bool{"a.example.com": true, "A.B.Example.COM.": true, "example.com": false, "badexample.com": false} {
 		if got := a.AllowsDomain(host); got != want {
 			t.Errorf("%s: got %v, want %v", host, got, want)
@@ -93,4 +95,51 @@ func FuzzExpand(f *testing.F) {
 			}
 		}
 	})
+}
+
+// Regression: a misspelled key in the scope file must not be ignored.
+func TestLoadRefusesUnknownKeys(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"typo.yaml":       "networks: [192.0.2.0/24]\nexclude: [192.0.2.1]\n",
+		"misspelled.yaml": "netwroks: [192.0.2.0/24]\n",
+	} {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Load(p); err == nil {
+			t.Errorf("%s: unknown key accepted", name)
+		}
+	}
+	p := filepath.Join(dir, "ok.yaml")
+	os.WriteFile(p, []byte("networks: [192.0.2.0/24]\ndomains: [example.com]\n"), 0o600)
+	if _, err := Load(p); err != nil {
+		t.Fatalf("valid file refused: %v", err)
+	}
+}
+
+// Regression: names are only scanned at addresses the scope lists, so an
+// in-scope name that resolves to loopback, a cloud metadata address or
+// someone else's network is refused.
+func TestNamesMustResolveInsideNetworks(t *testing.T) {
+	if _, err := New(nil, []string{"example.com"}); err == nil {
+		t.Fatal("a domain-only scope was accepted")
+	}
+	a, _ := New([]string{"192.0.2.0/24"}, []string{"*.example.com"})
+	r := fakeResolver{
+		"lo.example.com":    {netip.MustParseAddr("127.0.0.1")},
+		"meta.example.com":  {netip.MustParseAddr("169.254.169.254")},
+		"cdn.example.com":   {netip.MustParseAddr("203.0.113.9")},
+		"mixed.example.com": {netip.MustParseAddr("192.0.2.5"), netip.MustParseAddr("10.0.0.5")},
+		"ok.example.com":    {netip.MustParseAddr("192.0.2.6")},
+	}
+	for _, name := range []string{"lo.example.com", "meta.example.com", "cdn.example.com", "mixed.example.com"} {
+		if _, err := a.Expand(context.Background(), r, []string{name}); err == nil {
+			t.Errorf("%s: scanned an address outside the scope", name)
+		}
+	}
+	if ts, err := a.Expand(context.Background(), r, []string{"ok.example.com"}); err != nil || len(ts) != 1 {
+		t.Fatalf("ok.example.com: %v %v", ts, err)
+	}
 }

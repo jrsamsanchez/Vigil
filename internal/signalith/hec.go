@@ -8,9 +8,12 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -30,12 +33,18 @@ const maxBatch = 5000
 // Retry-After delay, as Signalith asks of HEC senders; Signalith does not
 // store a request twice when it is sent again.
 func (s *Sender) Send(ctx context.Context, events []Event) error {
-	if !strings.HasPrefix(s.URL, "https://") && !strings.HasPrefix(s.URL, "http://localhost") && !strings.HasPrefix(s.URL, "http://127.0.0.1") {
-		return fmt.Errorf("signalith address must use https: %s", s.URL)
+	if err := CheckURL(s.URL); err != nil {
+		return err
 	}
-	client := s.HTTP
-	if client == nil {
-		client = &http.Client{Timeout: 60 * time.Second}
+	client := &http.Client{Timeout: 60 * time.Second}
+	if s.HTTP != nil {
+		c := *s.HTTP
+		client = &c
+	}
+	// The token goes in a header on every request: never follow a redirect,
+	// which could carry it to another host or to plain http.
+	client.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return errors.New("signalith answered with a redirect; give its final address")
 	}
 	for i := 0; i < len(events); i += maxBatch {
 		batch := events[i:min(i+maxBatch, len(events))]
@@ -55,6 +64,32 @@ func (s *Sender) Send(ctx context.Context, events []Event) error {
 		}
 	}
 	return nil
+}
+
+// CheckURL accepts an https address, or plain http only to this machine
+// (localhost or a loopback address), since the token travels with each
+// request. Prefix checks are not enough: http://localhost.evil.example
+// starts with http://localhost.
+func CheckURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil || u.Opaque != "" {
+		return fmt.Errorf("signalith address is not a plain http(s) URL: %q", raw)
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+		return nil
+	case "http":
+		h := u.Hostname()
+		if strings.EqualFold(h, "localhost") {
+			return nil
+		}
+		if ip, err := netip.ParseAddr(h); err == nil && ip.Unmap().IsLoopback() {
+			return nil
+		}
+		return fmt.Errorf("signalith address must use https (plain http is allowed only to localhost): %s", u.Redacted())
+	default:
+		return fmt.Errorf("signalith address must use https: %s", u.Redacted())
+	}
 }
 
 func (s *Sender) post(ctx context.Context, client *http.Client, body []byte) error {

@@ -266,7 +266,7 @@ func (d *DB) msrcSync(ctx context.Context, loc string) (int, error) {
 	}
 	cutoff := d.cfg.Now().AddDate(0, -d.cfg.MSRCMonths, 0)
 	docsDir := d.path("msrc", "docs")
-	if err := os.MkdirAll(docsDir, 0o755); err != nil {
+	if err := os.MkdirAll(docsDir, 0o700); err != nil {
 		return 0, err
 	}
 	keep := map[string]bool{}
@@ -342,7 +342,7 @@ func (d *DB) msrcBuild(docsDir string) (int, error) {
 		}
 	}
 	prodDir := d.path("msrc", "products")
-	if err := os.MkdirAll(prodDir, 0o755); err != nil {
+	if err := os.MkdirAll(prodDir, 0o700); err != nil {
 		return 0, err
 	}
 	idx := msrcIndex{Products: map[string]string{}}

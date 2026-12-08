@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 )
@@ -51,7 +52,7 @@ func LoadKEV(ctx context.Context, client *http.Client, cache *Cache, url string)
 		var doc struct {
 			Vulnerabilities []KEVEntry `json:"vulnerabilities"`
 		}
-		if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+		if err := json.NewDecoder(io.LimitReader(resp.Body, maxFeedBody)).Decode(&doc); err != nil {
 			return nil, fmt.Errorf("kev: %w", err)
 		}
 		entries = doc.Vulnerabilities
@@ -65,3 +66,6 @@ func LoadKEV(ctx context.Context, client *http.Client, cache *Cache, url string)
 	}
 	return k, nil
 }
+
+// maxFeedBody bounds a KEV or EPSS answer (the KEV catalog is about 1.5 MB).
+var maxFeedBody int64 = 64 << 20

@@ -1070,7 +1070,7 @@ async function pageScope(v, main) {
     err,
     h('div', { class: 'grid-2' },
       field('Networks', networks, 'One per line: an address such as 10.0.0.5 or a range such as 192.168.1.0/24.'),
-      field('Domains', domains, 'One per line. example.com allows only that name; *.example.com allows its subdomains. A host name must also resolve to an address inside the networks, when networks are listed.')),
+      field('Domains', domains, 'One per line. example.com allows only that name; *.example.com allows its subdomains. A host name is scanned only at addresses inside the networks above, so list the networks your domains resolve to.')),
     h('div', { class: 'check required-check' }, auth,
       h('div', null, h('label', { for: (auth.id = 'scope-auth') }, 'I own these networks or have written permission to scan them'),
         h('p', { class: 'hint' }, 'Scanning networks without permission can be illegal and can disturb the systems on them.'))),

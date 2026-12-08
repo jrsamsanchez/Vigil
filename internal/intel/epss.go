@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -62,7 +63,7 @@ func LoadEPSS(ctx context.Context, client *http.Client, cache *Cache, base strin
 			if resp.StatusCode != http.StatusOK {
 				return fmt.Errorf("epss: %s", resp.Status)
 			}
-			return json.NewDecoder(resp.Body).Decode(&doc)
+			return json.NewDecoder(io.LimitReader(resp.Body, maxFeedBody)).Decode(&doc)
 		}()
 		if err != nil {
 			return out, err

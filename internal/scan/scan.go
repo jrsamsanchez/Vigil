@@ -81,6 +81,11 @@ func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
 	}
 	log.Info("scanning", "hosts", len(targets), "ports", len(o.Discovery.Ports))
 
+	// One pacer for the whole scan, so TLS handshakes and active checks
+	// count against the same rate limit as port probes.
+	if o.Discovery.Pace == nil {
+		o.Discovery.Pace = discovery.NewPacer(o.Discovery)
+	}
 	svcs, err := discovery.Scan(ctx, targets, o.Discovery, o.Progress)
 	if err != nil {
 		return nil, err
@@ -88,7 +93,7 @@ func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
 	for i := range svcs {
 		fingerprint.Identify(&svcs[i])
 	}
-	findings := checks.Run(ctx, svcs, o.PassiveOnly, checks.Env{})
+	findings := checks.Run(ctx, svcs, o.PassiveOnly, checks.Env{Dial: o.Discovery.Pace.DialContext})
 	// A check can identify software (Redis INFO), so match CVEs after it.
 	if o.NVD != nil || o.Local != nil {
 		cveFindings, err := matchCVEs(ctx, o.Local, o.NVD, o.Cache, svcs, res.StartedAt)

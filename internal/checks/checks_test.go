@@ -5,6 +5,8 @@ package checks
 
 import (
 	"context"
+	"net"
+	"strconv"
 	"testing"
 	"time"
 
@@ -56,5 +58,57 @@ func TestPassiveOnlySkipsActiveChecks(t *testing.T) {
 	fs := Run(context.Background(), svcs, true, env)
 	if called || len(fs) != 0 {
 		t.Fatalf("an active check ran in passive mode: %+v", fs)
+	}
+}
+
+// Regression: the Docker Critical fired on any Api-Version header (or a
+// "server: docker/" substring anywhere in a page). Both real headers are needed.
+func TestDockerNeedsBothHeaders(t *testing.T) {
+	for banner, want := range map[string]bool{
+		"HTTP/1.1 404 Not Found\r\nApi-Version: 1.43\r\nServer: Docker/24.0.7 (linux)":      true,
+		"HTTP/1.1 200 OK\r\nserver: Docker/27.1.1 (linux)\r\napi-version: 1.46\r\n\r\nbody": true,
+		"HTTP/1.1 200 OK\r\nApi-Version: 2.1\r\nServer: nginx":                              false,
+		"HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\nServer: Docker/24.0\r\nApi-Version: 1.43":  false, // in the body
+		"HTTP/1.1 200 OK\r\nX-Note: server: docker/1 api-version: 1.4":                      false,
+		"HTTP/1.1 200 OK\r\nServer: Docker/24.0.7 (linux)":                                  false,
+		"SSH-2.0-OpenSSH_9.6\r\nServer: Docker/24.0.7\r\nApi-Version: 1.43":                 false,
+	} {
+		fs := dockerAPI(context.Background(), &model.Service{Port: 2375, Banner: banner}, Env{})
+		if (len(fs) > 0) != want {
+			t.Errorf("%q: finding=%v, want %v", banner, len(fs) > 0, want)
+		}
+	}
+}
+
+// Regression: Redis's self-reported version went unchecked into the
+// service, the report and Signalith events, escape sequences included.
+func TestRedisVersionIsSanitized(t *testing.T) {
+	for reported, want := range map[string]string{
+		"7.2.4":                     "7.2.4",
+		"7.2.4\x1b]0;owned\x07":     "",
+		"<script>alert(1)</script>": "",
+	} {
+		body := "# Server\r\nredis_version:" + reported + "\r\nredis_mode:standalone\r\n"
+		reply := "$" + strconv.Itoa(len(body)) + "\r\n" + body + "\r\n"
+		env := Env{Timeout: time.Second, Dial: func(context.Context, string, string) (net.Conn, error) {
+			c, srv := net.Pipe()
+			go func() {
+				defer srv.Close()
+				buf := make([]byte, 64)
+				_, _ = srv.Read(buf)
+				_, _ = srv.Write([]byte(reply))
+			}()
+			return c, nil
+		}}
+		s := &model.Service{Host: "r", IP: "192.0.2.1", Port: 6379}
+		if fs := redisNoAuth(context.Background(), s, env); len(fs) != 1 {
+			t.Fatalf("%q: no finding", reported)
+		}
+		if s.Version != want {
+			t.Errorf("%q: version %q, want %q", reported, s.Version, want)
+		}
+		if want == "" && (s.Product != "" || s.CPE != "") {
+			t.Errorf("%q: product %q cpe %q set from a bad version", reported, s.Product, s.CPE)
+		}
 	}
 }

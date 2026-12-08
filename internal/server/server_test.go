@@ -193,6 +193,13 @@ func TestScanThroughAPI(t *testing.T) {
 	if code := c.do("PUT", "/api/scope", map[string]any{"networks": []string{"127.0.0.1"}}, &e); code != 400 {
 		t.Fatalf("scope without authorization: %d", code)
 	}
+	// Regression: a scope of host names alone scanned whatever DNS returned.
+	if code := c.do("PUT", "/api/scope", map[string]any{"domains": []string{"example.com"}, "authorized": true}, &e); code != 400 || !strings.Contains(e["error"], "networks") {
+		t.Fatalf("domain-only scope accepted: %d %v", code, e)
+	}
+	if code := c.do("PUT", "/api/scope", map[string]any{"networks": []string{"127.0.0.1"}, "exclude": []string{"127.0.0.2"}, "authorized": true}, nil); code != 400 {
+		t.Fatalf("scope with an unknown field accepted: %d", code)
+	}
 	if code := c.do("PUT", "/api/scope", map[string]any{"networks": []string{"127.0.0.1"}, "authorized": true}, nil); code != 200 {
 		t.Fatalf("scope: %d", code)
 	}

@@ -32,6 +32,42 @@ type Options struct {
 	RatePerSecond  float64       // max new connections per second across the scan
 	ConnectTimeout time.Duration // per connection attempt
 	BannerTimeout  time.Duration // per banner read
+	// Pace, if set, is shared with later stages (active checks) so that
+	// every connection of a scan counts against one rate limit.
+	Pace *Pacer
+}
+
+// Pacer opens every connection a scan makes, at no more than the scan's
+// rate: port probes, TLS handshakes and active checks alike.
+type Pacer struct {
+	lim     *rate.Limiter
+	timeout time.Duration
+}
+
+// NewPacer returns a Pacer for opt's rate and connect timeout.
+func NewPacer(opt Options) *Pacer {
+	r := opt.RatePerSecond
+	if r <= 0 {
+		r = 100
+	}
+	burst := int(r)/10 + 1
+	if opt.Concurrency == 1 {
+		burst = 1
+	}
+	t := opt.ConnectTimeout
+	if t <= 0 {
+		t = 1500 * time.Millisecond
+	}
+	return &Pacer{lim: rate.NewLimiter(rate.Limit(r), burst), timeout: t}
+}
+
+// DialContext waits for the rate limit, then connects.
+func (p *Pacer) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	if err := p.lim.Wait(ctx); err != nil {
+		return nil, err
+	}
+	d := net.Dialer{Timeout: p.timeout}
+	return d.DialContext(ctx, network, addr)
 }
 
 // DefaultOptions are safe for production networks.
@@ -51,10 +87,9 @@ func Scan(ctx context.Context, targets []scope.Target, opt Options, progress fun
 	if opt.Concurrency <= 0 {
 		opt.Concurrency = 1
 	}
-	if opt.RatePerSecond <= 0 {
-		opt.RatePerSecond = 100
+	if opt.Pace == nil {
+		opt.Pace = NewPacer(opt)
 	}
-	lim := rate.NewLimiter(rate.Limit(opt.RatePerSecond), int(opt.RatePerSecond)/10+1)
 
 	type job struct {
 		t    scope.Target
@@ -73,7 +108,7 @@ func Scan(ctx context.Context, targets []scope.Target, opt Options, progress fun
 		go func() {
 			defer wg.Done()
 			for j := range jobs {
-				if err := lim.Wait(ctx); err != nil {
+				if ctx.Err() != nil {
 					continue // context cancelled; drain
 				}
 				svc, open := probe(ctx, j.t, j.port, opt)
@@ -113,8 +148,7 @@ func hostLabel(t scope.Target) string {
 
 func probe(ctx context.Context, t scope.Target, port int, opt Options) (model.Service, bool) {
 	addr := netip.AddrPortFrom(t.Addr, uint16(port)).String()
-	d := net.Dialer{Timeout: opt.ConnectTimeout}
-	conn, err := d.DialContext(ctx, "tcp", addr)
+	conn, err := opt.Pace.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return model.Service{}, false
 	}
@@ -128,7 +162,7 @@ func probe(ctx context.Context, t scope.Target, port int, opt Options) (model.Se
 	svc.Banner = grabBanner(conn, t, port, opt.BannerTimeout)
 	conn.Close()
 	// Some services (HTTPS on non-standard ports) only reveal themselves to a TLS client.
-	if svc.Banner == "" {
+	if svc.Banner == "" || speaksTLS(svc.Banner) {
 		if info, b := grabTLS(ctx, t, port, opt); info != nil {
 			svc.TLS, svc.Banner = info, b
 		}
@@ -153,17 +187,17 @@ func grabBanner(conn net.Conn, t scope.Target, port int, timeout time.Duration) 
 
 func grabTLS(ctx context.Context, t scope.Target, port int, opt Options) (*model.TLSInfo, string) {
 	addr := netip.AddrPortFrom(t.Addr, uint16(port)).String()
-	d := tls.Dialer{
-		NetDialer: &net.Dialer{Timeout: opt.ConnectTimeout},
-		// We are inspecting the certificate, not trusting it.
-		Config: &tls.Config{InsecureSkipVerify: true, ServerName: t.Name},
-	}
-	c, err := d.DialContext(ctx, "tcp", addr)
+	raw, err := opt.Pace.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return nil, ""
 	}
-	defer c.Close()
-	tc := c.(*tls.Conn)
+	tc := tls.Client(raw, inspectConfig(t.Name))
+	defer tc.Close()
+	hctx, cancel := context.WithTimeout(ctx, opt.BannerTimeout+opt.ConnectTimeout)
+	defer cancel()
+	if err := tc.HandshakeContext(hctx); err != nil {
+		return nil, ""
+	}
 	st := tc.ConnectionState()
 	info := &model.TLSInfo{Version: tls.VersionName(st.Version)}
 	if len(st.PeerCertificates) > 0 {
@@ -181,6 +215,27 @@ func grabTLS(ctx context.Context, t scope.Target, port int, opt Options) (*model
 	return info, clean(buf[:n])
 }
 
+// inspectConfig is the client configuration used to look at a server's TLS
+// setup. It offers TLS 1.0 to 1.3 and every cipher suite Go implements,
+// including the insecure ones, so that old servers still complete a
+// handshake and can be reported as outdated. We are inspecting the
+// certificate, not trusting it, and nothing secret is sent.
+func inspectConfig(name string) *tls.Config {
+	var suites []uint16
+	for _, c := range tls.CipherSuites() {
+		suites = append(suites, c.ID)
+	}
+	for _, c := range tls.InsecureCipherSuites() {
+		suites = append(suites, c.ID)
+	}
+	return &tls.Config{
+		InsecureSkipVerify: true, //nolint:gosec // inspection only
+		ServerName:         name,
+		MinVersion:         tls.VersionTLS10, //nolint:gosec // to detect old servers
+		CipherSuites:       suites,
+	}
+}
+
 func hostHeader(t scope.Target, port int) string {
 	h := t.Addr.String()
 	if t.Name != "" {
@@ -189,6 +244,15 @@ func hostHeader(t scope.Target, port int) string {
 		h = "[" + h + "]"
 	}
 	return h + ":" + strconv.Itoa(port)
+}
+
+// speaksTLS reports a plain-HTTP answer that says the port wants TLS
+// (Go, nginx and Apache wording).
+func speaksTLS(banner string) bool {
+	b := strings.ToLower(banner)
+	return strings.Contains(b, "http request to an https server") ||
+		strings.Contains(b, "plain http request was sent to https port") ||
+		strings.Contains(b, "speaking plain http to an ssl-enabled server")
 }
 
 func likelyTLS(port int) bool {

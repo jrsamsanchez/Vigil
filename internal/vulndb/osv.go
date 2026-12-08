@@ -655,7 +655,7 @@ func (d *DB) fetchOSV(ctx context.Context, base, feed string, ecos []Ecosystem) 
 	if resp.ContentLength > maxOSVZip {
 		return nil, src, errTooLarge(maxOSVZip)
 	}
-	if err := os.MkdirAll(d.path("tmp"), 0o755); err != nil {
+	if err := os.MkdirAll(d.path("tmp"), 0o700); err != nil {
 		return nil, src, err
 	}
 	tmp, err := os.CreateTemp(d.path("tmp"), "osv-*.zip")

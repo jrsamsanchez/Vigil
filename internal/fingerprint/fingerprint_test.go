@@ -19,6 +19,13 @@ func TestIdentify(t *testing.T) {
 		{"HTTP/1.1 200 OK\r\nServer: nginx/1.18.0 (Ubuntu)\r\n", "nginx", "1.18.0", "cpe:2.3:a:f5:nginx:1.18.0:*:*:*:*:*:*:*", "Ubuntu"},
 		{"220 (vsFTPd 3.0.3)", "vsftpd", "3.0.3", "cpe:2.3:a:beasts:vsftpd:3.0.3:*:*:*:*:*:*:*", ""},
 		{"220 mail.example.com ESMTP Exim 4.94.2 Ubuntu", "Exim", "4.94.2", "cpe:2.3:a:exim:exim:4.94.2:*:*:*:*:*:*:*", "Ubuntu"},
+		// Regression: "for_Windows_9.5" was taken as the version and then
+		// matched every CVE with only an upper bound.
+		{"SSH-2.0-OpenSSH_for_Windows_9.5", "OpenSSH", "9.5", "cpe:2.3:a:openbsd:openssh:9.5:*:*:*:*:*:*:*", "Windows"},
+		{"SSH-2.0-OpenSSH_for_Windows_8.1p1", "OpenSSH", "8.1p1", "cpe:2.3:a:openbsd:openssh:8.1:p1:*:*:*:*:*:*", "Windows"},
+		{"SSH-2.0-OpenSSH_for_Windows", "OpenSSH", "", "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "Windows"},
+		{"SSH-2.0-OpenSSH_custom", "OpenSSH", "", "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", ""},
+		{"220 ProFTPD 1.3.5a Server (Debian)", "ProFTPD", "1.3.5a", "cpe:2.3:a:proftpd:proftpd:1.3.5a:*:*:*:*:*:*:*", "Debian"},
 		{"J\n5.5.5-10.6.12-MariaDB-0ubuntu0.22.04.1", "MariaDB", "10.6.12", "cpe:2.3:a:mariadb:mariadb:10.6.12:*:*:*:*:*:*:*", "Ubuntu"},
 	}
 	for _, c := range cases {

@@ -24,7 +24,7 @@ type Rule struct {
 
 // Rules is the built-in fingerprint database. Order matters: first match wins.
 var Rules = []Rule{
-	{"OpenSSH", "openbsd", "openssh", regexp.MustCompile(`SSH-[\d.]+-OpenSSH_([\w.]+)`), 0.95},
+	{"OpenSSH", "openbsd", "openssh", regexp.MustCompile(`SSH-[\d.]+-OpenSSH_(?:for_Windows_)?([\w.]+)`), 0.95},
 	{"Dropbear SSH", "dropbear_ssh_project", "dropbear_ssh", regexp.MustCompile(`SSH-[\d.]+-dropbear_([\d.]+)`), 0.95},
 	{"Apache HTTP Server", "apache", "http_server", regexp.MustCompile(`(?mi)^Server:\s*Apache/([\d.]+)`), 0.9},
 	{"nginx", "f5", "nginx", regexp.MustCompile(`(?mi)^Server:\s*nginx/([\d.]+)`), 0.9},
@@ -57,10 +57,16 @@ func Identify(svc *model.Service) {
 		svc.Product = r.Product
 		svc.Confidence = r.Confidence
 		if len(m) > 1 {
-			svc.Version = m[1]
+			// Banners are untrusted: a version must look like one.
+			svc.Version = model.SafeVersion(m[1])
 		}
 		svc.CPE = BuildCPE(r.Vendor, r.CPEProduct, svc.Version)
 		svc.Distro = Distro(svc.Banner)
+		if r.Product == "OpenSSH" && strings.Contains(svc.Banner, "OpenSSH_for_Windows") {
+			// Microsoft's port has its own version line and backports
+			// fixes, so upstream CVE ranges only suggest a problem.
+			svc.Distro = "Windows"
+		}
 		return
 	}
 }

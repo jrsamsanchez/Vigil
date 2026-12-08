@@ -56,7 +56,7 @@ func Text(w io.Writer, r *model.ScanResult) error {
 		if s.TLS != nil {
 			tlsv = s.TLS.Version
 		}
-		fmt.Fprintf(tw, "%s\t%d/%s\t%s\t%s\n", s.Host, s.Port, s.Protocol, sw, tlsv)
+		fmt.Fprintf(tw, "%s\t%d/%s\t%s\t%s\n", p(s.Host), s.Port, p(s.Protocol), p(sw), p(tlsv))
 	}
 	if err := tw.Flush(); err != nil {
 		return err
@@ -78,7 +78,10 @@ func Text(w io.Writer, r *model.ScanResult) error {
 		case f.EPSS >= risk.LikelyExploitedEPSS:
 			exp = "likely (EPSS " + strconv.FormatFloat(f.EPSS*100, 'f', 0, 64) + "%)"
 		}
-		fmt.Fprintf(tw, "%.1f\t%s\t%s:%d\t%s\t%s\t%s\n", f.RiskScore, f.Severity, f.Host, f.Port, f.Title, exp, f.Confidence)
+		fmt.Fprintf(tw, "%.1f\t%s\t%s:%d\t%s\t%s\t%s\n", f.RiskScore, p(string(f.Severity)), p(f.Host), f.Port, p(f.Title), exp, p(string(f.Confidence)))
 	}
 	return tw.Flush()
 }
+
+// p makes text from scanned hosts safe to print in a terminal.
+var p = model.Printable

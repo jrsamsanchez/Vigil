@@ -18,6 +18,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -151,7 +152,9 @@ type Criterion struct {
 // Matches reports whether a version (with its update, such as 8.2p1) is
 // in the criterion's range.
 func (c Criterion) Matches(version string) bool {
-	if version == "" {
+	// A version that does not start with a digit ("for_Windows_9.5",
+	// "custom") is not one we can place in a range: it matches nothing.
+	if version == "" || version[0] < '0' || version[0] > '9' {
 		return false
 	}
 	if c.Version != "" && c.Version != "*" {
@@ -169,19 +172,34 @@ func (c Criterion) Matches(version string) bool {
 		}
 		return false
 	}
-	if c.StartIncl != "" && compareVersions(version, c.StartIncl) < 0 {
+	if c.StartIncl != "" && compareVersions(atBound(version, c.StartIncl), c.StartIncl) < 0 {
 		return false
 	}
-	if c.StartExcl != "" && compareVersions(version, c.StartExcl) <= 0 {
+	if c.StartExcl != "" && compareVersions(atBound(version, c.StartExcl), c.StartExcl) <= 0 {
 		return false
 	}
-	if c.EndIncl != "" && compareVersions(version, c.EndIncl) > 0 {
+	if c.EndIncl != "" && compareVersions(atBound(version, c.EndIncl), c.EndIncl) > 0 {
 		return false
 	}
-	if c.EndExcl != "" && compareVersions(version, c.EndExcl) >= 0 {
+	if c.EndExcl != "" && compareVersions(atBound(version, c.EndExcl), c.EndExcl) >= 0 {
 		return false
 	}
 	return true
+}
+
+// patchLevel is a portable-release suffix such as OpenSSH's p1.
+var patchLevel = regexp.MustCompile(`^p\d+$`)
+
+// atBound returns bound when version is bound plus a patch level (9.7p1
+// against 9.7), else version. NVD writes OpenSSH ranges without the
+// update ("up to and including 9.7"), and 9.7p1 is the 9.7 release, so it
+// must count as 9.7 for that comparison.
+func atBound(version, bound string) string {
+	if len(version) > len(bound) && strings.EqualFold(version[:len(bound)], bound) &&
+		patchLevel.MatchString(strings.ToLower(version[len(bound):])) {
+		return bound
+	}
+	return version
 }
 
 // Applies reports whether the CVE applies to a version.
@@ -551,12 +569,12 @@ func compareVersions(a, b string) int {
 		case x == "":
 			// 1.0 vs 1.0.1: shorter is older; 1.0 vs 1.0rc1: a release
 			// is newer than its pre-release.
-			if yerr != nil && isPre(y) {
+			if yerr != nil && isPre(pb, i) {
 				return 1
 			}
 			return -1
 		case y == "":
-			if xerr != nil && isPre(x) {
+			if xerr != nil && isPre(pa, i) {
 				return -1
 			}
 			return 1
@@ -574,10 +592,17 @@ func compareVersions(a, b string) int {
 	return 0
 }
 
-func isPre(s string) bool {
-	for _, p := range []string{"alpha", "beta", "rc", "pre", "dev", "a", "b"} {
-		if s == p {
-			return true
+// isPre reports whether parts[i] starts a pre-release: alpha, beta, rc,
+// pre or dev, or a lone a or b followed by a number (1.0a1, 2.0b3). A
+// trailing letter is a later release instead: ProFTPD 1.3.5a follows 1.3.5.
+func isPre(parts []string, i int) bool {
+	switch parts[i] {
+	case "alpha", "beta", "rc", "pre", "dev", "preview":
+		return true
+	case "a", "b":
+		if i+1 < len(parts) {
+			_, err := strconv.ParseUint(parts[i+1], 10, 64)
+			return err == nil
 		}
 	}
 	return false

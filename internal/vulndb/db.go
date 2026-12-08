@@ -144,7 +144,7 @@ const (
 // small state file; sources load as they are first asked.
 func Open(dir string, cfg Config) (*DB, error) {
 	root := filepath.Join(dir, "vulndb")
-	if err := os.MkdirAll(root, 0o755); err != nil {
+	if err := os.MkdirAll(root, 0o700); err != nil {
 		return nil, fmt.Errorf("could not create the vulnerability database folder %s: %w", root, err)
 	}
 	if cfg.NVD == "" {
@@ -535,7 +535,7 @@ func fileSig(paths ...string) string {
 // writeFileAtomic writes a file through a temporary file and a rename,
 // so a reader never sees half of it.
 func writeFileAtomic(path string, b []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")

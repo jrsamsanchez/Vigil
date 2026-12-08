@@ -90,7 +90,9 @@ can be against the law.
 
 1. **Checks the scope.** Every target (an address, a network up to a /16 or an IPv6 /112,
    or a host name) must be inside the scope file. Host names must match an allowed domain
-   and, when the file lists networks, resolve inside them. Nothing is sent before this.
+   and every address they resolve to must be inside the listed networks, so a scope always
+   lists networks (a scope of domains alone is refused). The file may hold only `networks:`
+   and `domains:`: a misspelt key is an error, not silently ignored. Nothing is sent before this.
 2. **Finds open ports** with TCP connect scans of about 90 common ports, or the ports you
    list (`--ports 22,80,8000-8100`), at most 500 new connections a second (`--rate`).
 3. **Identifies software** from what each port answers and the TLS certificate it shows,

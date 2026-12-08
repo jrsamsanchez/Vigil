@@ -7,9 +7,11 @@
 package scope
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/netip"
 	"os"
@@ -41,9 +43,13 @@ func Load(path string) (*Allowlist, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Unknown keys are refused: a misspelled key such as "exclude:" or
+	// "netwroks:" must not be silently ignored.
 	var f fileFormat
-	if err := yaml.Unmarshal(b, &f); err != nil {
-		return nil, fmt.Errorf("parse scope file: %w", err)
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	if err := dec.Decode(&f); err != nil && !errors.Is(err, io.EOF) {
+		return nil, fmt.Errorf("scope file %s: %w (it may hold only networks: and domains:)", path, err)
 	}
 	return New(f.Networks, f.Domains)
 }
@@ -67,6 +73,12 @@ func New(networks, domains []string) (*Allowlist, error) {
 	}
 	if len(a.Networks) == 0 && len(a.Domains) == 0 {
 		return nil, errors.New("scope allowlist is empty: declare the networks and domains you are authorized to scan")
+	}
+	if len(a.Networks) == 0 {
+		// A name can resolve anywhere (loopback, a cloud metadata address, a
+		// CDN someone else owns), so names are only scanned at addresses the
+		// scope lists as well.
+		return nil, errors.New("list the networks or addresses your domains resolve to as well: a host name is only scanned at addresses inside the scope's networks")
 	}
 	return a, nil
 }
@@ -132,9 +144,10 @@ type Resolver interface {
 }
 
 // Expand turns operator-supplied targets (IPs, CIDRs, hostnames) into
-// addresses, refusing anything outside the allowlist. Hostnames must match an
-// allowed domain AND resolve to addresses inside an allowed network, unless no
-// networks are declared, in which case the domain match alone authorizes them.
+// addresses, refusing anything outside the allowlist. Host names must match
+// an allowed domain AND every address they resolve to must be inside an
+// allowed network. Names are resolved once here and only these addresses
+// are scanned, so a later DNS answer cannot move the scan.
 func (a *Allowlist) Expand(ctx context.Context, r Resolver, targets []string) ([]Target, error) {
 	if r == nil {
 		r = net.DefaultResolver
@@ -178,7 +191,7 @@ func (a *Allowlist) Expand(ctx context.Context, r Resolver, targets []string) ([
 		}
 		for _, ip := range ips {
 			ip = ip.Unmap()
-			if len(a.Networks) > 0 && !a.AllowsIP(ip) {
+			if !a.AllowsIP(ip) {
 				return nil, fmt.Errorf("target %s resolves to %s, which is outside the scope allowlist", raw, ip)
 			}
 			add(Target{Addr: ip, Name: raw})

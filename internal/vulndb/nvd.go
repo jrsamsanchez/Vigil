@@ -231,7 +231,7 @@ func (d *DB) nvdFull(ctx context.Context, base string) (time.Time, int, error) {
 	} else {
 		d.log.Info("resuming the NVD download", "from", prog.Next)
 	}
-	if err := os.MkdirAll(staging, 0o755); err != nil {
+	if err := os.MkdirAll(staging, 0o700); err != nil {
 		return time.Time{}, 0, err
 	}
 	for {
@@ -316,7 +316,7 @@ func stage(dir string, items []nvdItem) error {
 func (d *DB) buildShards(staging string) (int, error) {
 	next := d.path("nvd", "shards.new")
 	os.RemoveAll(next)
-	if err := os.MkdirAll(next, 0o755); err != nil {
+	if err := os.MkdirAll(next, 0o700); err != nil {
 		return 0, err
 	}
 	ids := map[string]struct{}{}
@@ -605,7 +605,7 @@ func (d *DB) nvdLocal(ctx context.Context, p string) (int, func(*sourceState), e
 	}
 	staging := d.path("nvd", "staging-local")
 	os.RemoveAll(staging)
-	if err := os.MkdirAll(staging, 0o755); err != nil {
+	if err := os.MkdirAll(staging, 0o700); err != nil {
 		return 0, nil, err
 	}
 	defer os.RemoveAll(staging)

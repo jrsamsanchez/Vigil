@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -136,9 +137,24 @@ func tlsOld(_ context.Context, s *model.Service, _ Env) []model.Finding {
 	return nil
 }
 
+// dockerServer and dockerAPIVersion are the two response headers every
+// Docker Engine API answer carries. Both must be present as real header
+// lines: an Api-Version header alone is common on other HTTP APIs.
+var (
+	dockerServer     = regexp.MustCompile(`(?im)^Server:[ \t]*Docker/\d`)
+	dockerAPIVersion = regexp.MustCompile(`(?im)^Api-Version:[ \t]*\d+\.\d+[ \t]*$`)
+)
+
 func dockerAPI(_ context.Context, s *model.Service, _ Env) []model.Finding {
-	b := strings.ToLower(s.Banner)
-	if s.TLS != nil || !(strings.Contains(b, "server: docker/") || strings.Contains(b, "api-version:")) {
+	if s.TLS != nil || !strings.HasPrefix(s.Banner, "HTTP/") {
+		return nil
+	}
+	head, _, _ := strings.Cut(s.Banner, "\n\n") // header block only (banners use \n line ends)
+	if i := strings.Index(head, "\r\n\r\n"); i >= 0 {
+		head = head[:i]
+	}
+	head = strings.ReplaceAll(head, "\r", "")
+	if !dockerServer.MatchString(head) || !dockerAPIVersion.MatchString(head) {
 		return nil
 	}
 	return finding(model.SevCritical, 10.0, "Docker Engine API answered over plain HTTP on TCP "+strconv.Itoa(s.Port),
@@ -166,7 +182,8 @@ func redisNoAuth(ctx context.Context, s *model.Service, env Env) []model.Finding
 	if !strings.Contains(resp, "redis_version:") {
 		return nil
 	}
-	if v := between(resp, "redis_version:", "\r\n"); v != "" && s.Product == "" {
+	// The version is what the host says: keep it only if it looks like one.
+	if v := model.SafeVersion(between(resp, "redis_version:", "\r\n")); v != "" && s.Product == "" {
 		s.Product, s.Version = "Redis", v
 		s.CPE = "cpe:2.3:a:redis:redis:" + v + ":*:*:*:*:*:*:*"
 		s.Confidence = 0.95

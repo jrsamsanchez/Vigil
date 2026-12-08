@@ -55,7 +55,7 @@ func Events(r *model.ScanResult, scanner, scanID, network string) []Event {
 		f["severity"] = "informational"
 		f["signature_id"] = s.Protocol + "/" + strconv.Itoa(s.Port)
 		f["signature"] = openPortSignature(s)
-		out = append(out, Event{Time: ts, Host: scanner, Source: "vigil", Sourcetype: Sourcetype, Event: f})
+		out = append(out, Event{Time: ts, Host: model.Printable(scanner), Source: "vigil", Sourcetype: Sourcetype, Event: printable(f)})
 	}
 	for _, fd := range r.Findings {
 		f := base(scanner, scanID, network, fd.Host, fd.IP, fd.Port)
@@ -100,9 +100,21 @@ func Events(r *model.ScanResult, scanner, scanID, network string) []Event {
 		if fd.Evidence != "" {
 			f["evidence"] = truncate(fd.Evidence, 500)
 		}
-		out = append(out, Event{Time: ts, Host: scanner, Source: "vigil", Sourcetype: Sourcetype, Event: f})
+		out = append(out, Event{Time: ts, Host: model.Printable(scanner), Source: "vigil", Sourcetype: Sourcetype, Event: printable(f)})
 	}
 	return out
+}
+
+// printable strips control characters from every text field: banners,
+// versions and titles come from scanned hosts and must not carry escape
+// sequences or forged lines into Signalith.
+func printable(f map[string]any) map[string]any {
+	for k, v := range f {
+		if s, ok := v.(string); ok {
+			f[k] = model.Printable(s)
+		}
+	}
+	return f
 }
 
 func base(scanner, scanID, network, host, ip string, port int) map[string]any {
