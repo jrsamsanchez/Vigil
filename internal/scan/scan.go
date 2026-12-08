@@ -57,7 +57,7 @@ func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
 	if httpc == nil {
 		httpc = &http.Client{Timeout: 2 * time.Minute}
 	}
-	res := &model.ScanResult{StartedAt: time.Now().UTC(), Targets: o.Targets}
+	res := &model.ScanResult{StartedAt: time.Now().UTC(), Targets: o.Targets, Ports: o.Discovery.Ports, Passive: o.PassiveOnly}
 
 	targets, err := o.Scope.Expand(ctx, nil, o.Targets)
 	if err != nil {
@@ -82,10 +82,13 @@ func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
 		cveFindings, err := matchCVEs(ctx, o.NVD, o.Cache, svcs, res.StartedAt)
 		if err != nil {
 			log.Warn("CVE lookups failed; the results list hosts, ports and software without CVEs", "err", err)
+			res.Warnings = append(res.Warnings, "Some CVE lookups failed, so CVEs may be missing: "+err.Error())
+		} else {
+			res.CVEChecked = true
 		}
 		findings = append(findings, cveFindings...)
 	}
-	enrich(ctx, log, httpc, o, findings)
+	res.Warnings = append(res.Warnings, enrich(ctx, log, httpc, o, findings)...)
 	risk.Rank(findings)
 
 	sort.Slice(svcs, func(i, j int) bool {
@@ -186,7 +189,7 @@ func matchCVEs(ctx context.Context, nvd *intel.NVD, cache *intel.Cache, svcs []m
 }
 
 // enrich adds CISA KEV and FIRST EPSS data to CVE findings.
-func enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options, fs []model.Finding) {
+func enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options, fs []model.Finding) (warnings []string) {
 	var cves []string
 	seen := map[string]bool{}
 	for _, f := range fs {
@@ -196,12 +199,13 @@ func enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options
 		}
 	}
 	if len(cves) == 0 {
-		return
+		return nil
 	}
 	if o.KEVURL != "off" {
 		kev, err := intel.LoadKEV(ctx, httpc, o.Cache, o.KEVURL)
 		if err != nil {
 			log.Warn("could not load the CISA known exploited catalog", "err", err)
+			warnings = append(warnings, "Could not load CISA's known exploited catalog: "+err.Error())
 		}
 		for i := range fs {
 			if e, ok := kev[fs[i].CVE]; ok {
@@ -215,6 +219,7 @@ func enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options
 		scores, err := intel.LoadEPSS(ctx, httpc, o.Cache, o.EPSSURL, cves)
 		if err != nil {
 			log.Warn("could not load EPSS scores", "err", err)
+			warnings = append(warnings, "Could not load EPSS scores: "+err.Error())
 		}
 		for i := range fs {
 			if s, ok := scores[fs[i].CVE]; ok {
@@ -222,6 +227,7 @@ func enrich(ctx context.Context, log *slog.Logger, httpc *http.Client, o Options
 			}
 		}
 	}
+	return warnings
 }
 
 func firstLine(s string) string {

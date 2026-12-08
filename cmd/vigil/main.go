@@ -31,6 +31,8 @@ var version = "dev"
 const usage = `Vigil finds and ranks vulnerabilities on networks you are authorized to scan.
 
 Usage:
+  vigil serve [--data FOLDER] [--listen :8443]
+  vigil initial-password [--data FOLDER]
   vigil scan --scope scope.yaml [options] TARGET...
   vigil version
 
@@ -38,7 +40,8 @@ TARGET is an address (192.0.2.10), a network up to a /16 (192.0.2.0/24),
 or a host name. Every target must be inside the scope file's networks or
 domains; Vigil refuses to scan anything else.
 
-Run "vigil scan -h" for the scan options.
+"vigil serve" starts the web interface. Run "vigil serve -h" or
+"vigil scan -h" for their options.
 `
 
 func main() {
@@ -52,6 +55,10 @@ func main() {
 	switch os.Args[1] {
 	case "scan":
 		err = runScan(ctx, os.Args[2:], os.Stdout, os.Stderr)
+	case "serve":
+		err = runServe(ctx, os.Args[2:], os.Stderr)
+	case "initial-password":
+		err = runInitialPassword(os.Args[2:])
 	case "version", "--version", "-v":
 		fmt.Println("vigil", version)
 	case "help", "-h", "--help":
@@ -95,7 +102,7 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	if err != nil {
 		return err
 	}
-	portList, err := parsePorts(*ports)
+	portList, err := discovery.ParsePorts(*ports)
 	if err != nil {
 		return err
 	}
@@ -175,35 +182,6 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) error
 		fmt.Fprintf(stderr, "Sent %d events to Signalith.\n", len(events))
 	}
 	return nil
-}
-
-func parsePorts(s string) ([]int, error) {
-	if s == "top" || s == "" {
-		return discovery.TopPorts, nil
-	}
-	var out []int
-	seen := map[int]bool{}
-	for _, part := range strings.Split(s, ",") {
-		part = strings.TrimSpace(part)
-		lo, hi, isRange := strings.Cut(part, "-")
-		a, err := strconv.Atoi(lo)
-		if err != nil || a < 1 || a > 65535 {
-			return nil, fmt.Errorf("bad port %q", part)
-		}
-		b := a
-		if isRange {
-			if b, err = strconv.Atoi(hi); err != nil || b < a || b > 65535 {
-				return nil, fmt.Errorf("bad port range %q", part)
-			}
-		}
-		for p := a; p <= b; p++ {
-			if !seen[p] {
-				seen[p] = true
-				out = append(out, p)
-			}
-		}
-	}
-	return out, nil
 }
 
 func envOr(k, def string) string {

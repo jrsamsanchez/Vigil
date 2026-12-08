@@ -93,6 +93,14 @@ type ScanResult struct {
 	Targets    []string  `json:"targets"`
 	Services   []Service `json:"services"`
 	Findings   []Finding `json:"findings"`
+	// Ports lists the ports scanned, and Passive is true when checks that
+	// send requests were skipped.
+	Ports   []int `json:"ports,omitempty"`
+	Passive bool  `json:"passive,omitempty"`
+	// CVEChecked is true when every CVE lookup succeeded, so a CVE missing
+	// from this scan really is gone.
+	CVEChecked bool     `json:"cve_checked"`
+	Warnings   []string `json:"warnings,omitempty"`
 }
 
 // SeverityFromCVSS maps a CVSS v3 base score to a qualitative severity.

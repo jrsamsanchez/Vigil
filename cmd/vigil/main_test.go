@@ -5,13 +5,15 @@ package main
 
 import (
 	"bytes"
+
 	"context"
+	"github.com/jrsamsanchez/vigil/internal/discovery"
 	"strings"
 	"testing"
 )
 
 func TestParsePorts(t *testing.T) {
-	got, err := parsePorts("22, 80,8000-8002,80")
+	got, err := discovery.ParsePorts("22, 80,8000-8002,80")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -19,7 +21,7 @@ func TestParsePorts(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 	for _, bad := range []string{"0", "70000", "90-80", "ssh"} {
-		if _, err := parsePorts(bad); err == nil {
+		if _, err := discovery.ParsePorts(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
 	}
