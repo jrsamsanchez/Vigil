@@ -83,6 +83,10 @@ func TestEveryConnectionIsPaced(t *testing.T) {
 	}
 	c.Close()
 	elapsed := time.Since(start)
+	// The server notes a connection after accepting it, which can lag the dial.
+	for wait := time.Now().Add(2 * time.Second); accepted.Load() < 3 && time.Now().Before(wait); {
+		time.Sleep(10 * time.Millisecond)
+	}
 	n := accepted.Load()
 	if n < 3 {
 		t.Fatalf("server saw %d connections, want at least 3", n)
