@@ -185,3 +185,38 @@ func SeverityFromCVSS(score float64) Severity {
 		return SevInfo
 	}
 }
+
+// Merge joins the results of the parts of one scan, in the order given:
+// services, findings, inventories and warnings are put together, the scan
+// started when the first part started and finished when the last one did.
+// CVEChecked holds only if it held for every part.
+func Merge(parts []*ScanResult) *ScanResult {
+	out := &ScanResult{CVEChecked: len(parts) > 0}
+	ports := map[int]bool{}
+	for _, p := range parts {
+		if p == nil {
+			continue
+		}
+		if out.StartedAt.IsZero() || (!p.StartedAt.IsZero() && p.StartedAt.Before(out.StartedAt)) {
+			out.StartedAt = p.StartedAt
+		}
+		if p.FinishedAt.After(out.FinishedAt) {
+			out.FinishedAt = p.FinishedAt
+		}
+		out.Targets = append(out.Targets, p.Targets...)
+		out.Services = append(out.Services, p.Services...)
+		out.Findings = append(out.Findings, p.Findings...)
+		out.Inventories = append(out.Inventories, p.Inventories...)
+		out.Settled = append(out.Settled, p.Settled...)
+		out.Warnings = append(out.Warnings, p.Warnings...)
+		out.Passive = out.Passive || p.Passive
+		out.CVEChecked = out.CVEChecked && p.CVEChecked
+		for _, port := range p.Ports {
+			if !ports[port] {
+				ports[port] = true
+				out.Ports = append(out.Ports, port)
+			}
+		}
+	}
+	return out
+}

@@ -34,6 +34,10 @@ weaknesses, and ranks everything so the few findings attackers actually use come
   macOS) or WinRM over HTTPS (Windows), runs only read-only commands to list installed
   packages and updates, and matches them to the distribution's or Microsoft's advisories
   ([how](docs/credentialed-scans.md)).
+- **Scanners when you need them.** One server scans alone by default. Add a scanner inside
+  a network behind a firewall, or more of them to share big scans, with one line from the
+  Scanners page: the same program joins as a service on Linux or Windows, asks the server
+  for work over HTTPS and needs no internet access ([how](docs/scanners.md)).
 - **A local vulnerability database.** NVD, CISA KEV, EPSS, OSV distribution advisories
   (Debian, Ubuntu, Red Hat, AlmaLinux, Rocky Linux, Alpine) and Microsoft's security updates
   are kept in the data folder and updated daily, so scans match offline
@@ -172,6 +176,9 @@ extend as YAML, and distribution package matching from SSH banners without a log
 go build -o vigil ./cmd/vigil
 go test ./...
 ```
+
+The project website is in [`site/`](site), plain HTML, CSS and JavaScript in the same
+style as Signalith's, published to GitHub Pages by the Website workflow.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the tests, code style and how to send changes;
 [GOVERNANCE.md](GOVERNANCE.md) says who maintains the project, and

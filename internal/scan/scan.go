@@ -60,19 +60,28 @@ type Local interface {
 	PackageVulns(ctx context.Context, inv *model.Inventory) ([]model.PackageVuln, error)
 }
 
-// Run performs the scan. Lookups that fail are logged and the scan carries
-// on with what it has, as Signalith does.
+// Run performs the scan: Collect, then Analyze. Lookups that fail are
+// logged and the scan carries on with what it has, as Signalith does.
 func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
+	res, err := Collect(ctx, o)
+	if err != nil {
+		return nil, err
+	}
+	Analyze(ctx, o, res)
+	return res, nil
+}
+
+// Collect is the part of a scan that touches the network: check the
+// targets against the scope, find open ports, identify the software and
+// run the safe checks. It needs nothing from the internet, so a scanner
+// inside a network zone runs it and its server does the rest (Analyze).
+func Collect(ctx context.Context, o Options) (*model.ScanResult, error) {
 	if o.Scope == nil {
 		return nil, errors.New("no scope allowlist: declare what you are authorized to scan")
 	}
 	log := o.Log
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
-	}
-	httpc := o.HTTP
-	if httpc == nil {
-		httpc = &http.Client{Timeout: 2 * time.Minute}
 	}
 	res := &model.ScanResult{StartedAt: time.Now().UTC(), Targets: o.Targets, Ports: o.Discovery.Ports,
 		UDPPorts: o.Discovery.UDPPorts, Passive: o.PassiveOnly}
@@ -103,34 +112,49 @@ func Run(ctx context.Context, o Options) (*model.ScanResult, error) {
 	if !o.PassiveOnly {
 		probeVersions(ctx, svcs, env)
 	}
-	findings := checks.Run(ctx, svcs, o.PassiveOnly, env)
+	res.Findings = checks.Run(ctx, svcs, o.PassiveOnly, env)
+	// The operating systems hosts revealed, and those past end of
+	// support, need no internet either.
 	hosts, osFindings := hostOS(svcs, res.StartedAt)
 	res.Hosts = hosts
-	findings = append(findings, osFindings...)
-	// A check can identify software (Redis INFO), so match CVEs after it.
-	if o.NVD != nil || o.Local != nil {
-		cveFindings, err := matchCVEs(ctx, o.Local, o.NVD, o.Cache, svcs, res.StartedAt)
-		if err != nil {
-			log.Warn("CVE lookups failed; the results list hosts, ports and software without CVEs", "err", err)
-			res.Warnings = append(res.Warnings, "Some CVE lookups failed, so CVEs may be missing: "+err.Error())
-		} else {
-			res.CVEChecked = true
-		}
-		findings = append(findings, cveFindings...)
-	}
-	findings = dedupe(findings)
-	res.Warnings = append(res.Warnings, Enrich(ctx, log, httpc, o, findings)...)
-	risk.Rank(findings)
-
+	res.Findings = append(res.Findings, osFindings...)
 	sort.Slice(svcs, func(i, j int) bool {
 		if svcs[i].Host != svcs[j].Host {
 			return svcs[i].Host < svcs[j].Host
 		}
 		return svcs[i].Port < svcs[j].Port
 	})
-	res.Services, res.Findings = svcs, findings
+	res.Services = svcs
 	res.FinishedAt = time.Now().UTC()
 	return res, nil
+}
+
+// Analyze matches the software Collect identified to CVEs, adds KEV and
+// EPSS data and ranks the findings. It sends nothing to the scanned
+// hosts. CVEChecked is set when every lookup succeeded.
+func Analyze(ctx context.Context, o Options, res *model.ScanResult) {
+	log := o.Log
+	if log == nil {
+		log = slog.New(slog.DiscardHandler)
+	}
+	httpc := o.HTTP
+	if httpc == nil {
+		httpc = &http.Client{Timeout: 2 * time.Minute}
+	}
+	// A check can identify software (Redis INFO), so match CVEs after it.
+	if o.NVD != nil || o.Local != nil {
+		cveFindings, err := matchCVEs(ctx, o.Local, o.NVD, o.Cache, res.Services, res.StartedAt)
+		if err != nil {
+			log.Warn("CVE lookups failed; the results list hosts, ports and software without CVEs", "err", err)
+			res.Warnings = append(res.Warnings, "Some CVE lookups failed, so CVEs may be missing: "+err.Error())
+		} else {
+			res.CVEChecked = true
+		}
+		res.Findings = append(res.Findings, cveFindings...)
+	}
+	res.Findings = dedupe(res.Findings)
+	res.Warnings = append(res.Warnings, Enrich(ctx, log, httpc, o, res.Findings)...)
+	risk.Rank(res.Findings)
 }
 
 func skip(ts []scope.Target, skips []string) ([]scope.Target, error) {

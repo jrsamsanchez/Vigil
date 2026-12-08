@@ -24,6 +24,11 @@ grows in the order below.
 
 ## Done in 0.3
 
+- Scanners: `vigil join` and `vigil scanner`, added with a one-time join token from the
+  Scanners page and installed as a service on Linux (systemd) and Windows
+- Scans split into parts: each scanner its zone's networks, the rest shared by the server
+  and the scanners without networks; parts go back to the queue when a scanner goes quiet
+- Scanners only collect; the server matches results to vulnerabilities with its database
 - Rapid7's Recog fingerprints (about 3,700, BSD 2-Clause), translated to Go and checked
   against their own examples, including favicon hashes
 - Fingerprints as YAML data: about 220 rules naming over 200 products, components (the
@@ -41,8 +46,8 @@ grows in the order below.
 
 ## Next
 
-1. **Scheduling and zones:** scheduled scans; `vigil scanner` inside a network zone
-   reporting to one server; more than one user with roles; passkeys.
+1. **Scheduling and users:** scheduled scans; more than one user with roles; passkeys;
+   moving the server's background work to a standby server.
 2. **More coverage:** a benchmark against OpenVAS on a lab network of known-vulnerable
    containers; more fingerprints and checks (community contributions are now YAML only);
    STARTTLS for SMTP, IMAP and POP3 certificates; a built-in KEV snapshot; macOS and
