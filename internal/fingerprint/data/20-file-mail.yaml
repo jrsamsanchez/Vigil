@@ -1,0 +1,106 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# FTP, mail and directory services.
+
+- product: vsftpd
+  cpe: a:beasts:vsftpd
+  match: '(?i)vsFTPd ([\d.]+)'
+  confidence: 0.9
+- product: ProFTPD
+  cpe: a:proftpd:proftpd
+  match: 'ProFTPD ([\d.]+[a-z]?)'
+  confidence: 0.9
+- product: Pure-FTPd
+  cpe: a:pureftpd:pure-ftpd
+  match: 'Pure-FTPd()'
+  confidence: 0.7
+- product: FileZilla Server
+  cpe: a:filezilla-project:filezilla_server
+  match: 'FileZilla Server(?: version)? ?v?([\d.]+)?'
+  os: Windows
+  confidence: 0.85
+- product: Microsoft FTP Service
+  cpe: a:microsoft:internet_information_services
+  match: '^220[ -]Microsoft FTP Service'
+  cve: false
+  os: Windows
+  confidence: 0.85
+- product: Serv-U
+  cpe: a:solarwinds:serv-u
+  match: 'Serv-U FTP Server v?([\d.]+)'
+  os: Windows
+  confidence: 0.9
+- product: Wing FTP Server
+  cpe: a:wftpserver:wing_ftp_server
+  match: 'Wing FTP Server(?:[ /]v?(\d[\d.]+))?'
+  confidence: 0.85
+- product: CrushFTP
+  cpe: a:crushftp:crushftp
+  match: '(?i)CrushFTP(?:[ /]?v?(\d+\.\d+\.\d+))?'
+  in: any
+  confidence: 0.8
+- product: MikroTik RouterOS
+  cpe: o:mikrotik:routeros
+  match: 'MikroTik(?: FTP server)? \(?MikroTik ([\d.]+)\)?'
+  os: MikroTik RouterOS
+  confidence: 0.9
+- product: Xlight FTP Server
+  cpe: a:xlightftpd:xlight_ftp_server
+  match: 'Xlight FTP Server ([\d.]+)'
+  confidence: 0.85
+
+- product: Exim
+  cpe: a:exim:exim
+  match: 'ESMTP Exim ([\d.]+)'
+  confidence: 0.9
+- product: Postfix
+  cpe: a:postfix:postfix
+  match: 'ESMTP Postfix()'
+  confidence: 0.7
+- product: Sendmail
+  cpe: a:sendmail:sendmail
+  match: 'ESMTP Sendmail ([\d.]+)'
+  confidence: 0.9
+- product: OpenSMTPD
+  cpe: a:openbsd:opensmtpd
+  match: 'ESMTP OpenSMTPD'
+  confidence: 0.8
+- product: Microsoft Exchange Server
+  cpe: a:microsoft:exchange_server
+  match: '(?i)Microsoft ESMTP MAIL Service(?:, Version: ([\d.]+))?'
+  cve: false
+  os: Windows
+  confidence: 0.75
+- product: MDaemon
+  cpe: a:alt-n:mdaemon
+  match: 'MDaemon(?: PRO)? ([\d.]+)'
+  os: Windows
+  confidence: 0.85
+- product: hMailServer
+  cpe: a:hmailserver:hmailserver
+  match: 'hMailServer'
+  os: Windows
+  confidence: 0.8
+- product: Zimbra Collaboration
+  cpe: a:synacor:zimbra_collaboration_suite
+  match: '(?i)Zimbra'
+  in: any
+  confidence: 0.7
+- product: Dovecot
+  cpe: a:dovecot:dovecot
+  match: 'Dovecot(?: \([^)]*\))? ready'
+  confidence: 0.8
+- product: Courier IMAP
+  cpe: a:courier-mta:courier-imap
+  match: 'Courier-IMAP ready'
+  confidence: 0.8
+- product: Cyrus IMAP
+  cpe: a:cmu:cyrus_imap_server
+  match: 'Cyrus (?:IMAP|POP3)(?:4)?(?: Murder)? v?([\d.]+)'
+  confidence: 0.85
+- product: Lotus Domino
+  cpe: a:hcltech:domino
+  match: '(?i)(?:Lotus|HCL)[ -]Domino(?:[ /]Release ([\d.]+))?'
+  in: any
+  confidence: 0.8

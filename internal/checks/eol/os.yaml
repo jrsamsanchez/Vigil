@@ -1,0 +1,53 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# End of support for operating systems Vigil names without a login (from
+# SSH banners, IIS versions and SMB answers). Windows builds come from the
+# NTLM challenge of an SMB session setup. Extended paid support (Ubuntu
+# Pro, Windows ESU) is mentioned in the remediation, not treated as support.
+
+- product: '^Ubuntu$'
+  source: https://ubuntu.com/about/release-cycle
+  series:
+    - {version: '14.04', ended: 2019-04-30}
+    - {version: '16.04', ended: 2021-04-30}
+    - {version: '18.04', ended: 2023-05-31}
+    - {version: '20.04', ended: 2025-05-29}
+    - {version: '23.10', ended: 2024-07-11}
+    - {version: '24.10', ended: 2025-07-10}
+    - {version: '25.04', ended: 2026-01-15}
+- product: '^Debian$'
+  source: https://wiki.debian.org/LTS
+  series:
+    - {version: '8', ended: 2020-06-30}
+    - {version: '9', ended: 2022-06-30}
+    - {version: '10', ended: 2024-06-30}
+    - {version: '11', ended: 2026-08-31}
+- product: '^Windows Server$'
+  source: https://learn.microsoft.com/lifecycle/products/
+  series:
+    - {version: '2003', name: Windows Server 2003, ended: 2015-07-14}
+    - {version: '2008', name: Windows Server 2008 or 2008 R2, ended: 2020-01-14}
+    - {version: '2012', name: Windows Server 2012 or 2012 R2, ended: 2023-10-10}
+- product: '^Windows build$'
+  source: https://learn.microsoft.com/windows/release-health/release-information
+  series:
+    - {version: '5', name: Windows XP or Server 2003, ended: 2015-07-14}
+    - {version: '6.0', name: Windows Vista or Server 2008, ended: 2020-01-14}
+    - {version: '6.1', name: Windows 7 or Server 2008 R2, ended: 2020-01-14}
+    - {version: '6.2', name: Windows 8 or Server 2012, ended: 2023-10-10}
+    - {version: '6.3', name: Windows 8.1 or Server 2012 R2, ended: 2023-10-10}
+    - {version: '10.0.10240', name: Windows 10 2015 LTSB, ended: 2025-10-14}
+    - {version: '10.0.10586', name: Windows 10 1511, ended: 2018-04-10}
+    - {version: '10.0.15063', name: Windows 10 1703, ended: 2019-10-08}
+    - {version: '10.0.16299', name: Windows 10 1709, ended: 2020-10-13}
+    - {version: '10.0.17134', name: Windows 10 1803, ended: 2021-05-11}
+    - {version: '10.0.18362', name: Windows 10 1903, ended: 2020-12-08}
+    - {version: '10.0.18363', name: Windows 10 1909, ended: 2022-05-10}
+    - {version: '10.0.19041', name: Windows 10 2004, ended: 2021-12-14}
+    - {version: '10.0.19042', name: Windows 10 20H2, ended: 2023-05-09}
+    - {version: '10.0.19043', name: Windows 10 21H1, ended: 2022-12-13}
+    - {version: '10.0.19045', name: Windows 10 22H2, ended: 2025-10-14}
+    - {version: '10.0.22000', name: Windows 11 21H2, ended: 2024-10-08}
+    - {version: '10.0.22621', name: Windows 11 22H2, ended: 2025-10-14}
+    - {version: '10.0.22631', name: Windows 11 23H2, ended: 2026-11-10}

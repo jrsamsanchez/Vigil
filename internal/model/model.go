@@ -13,7 +13,7 @@ type Service struct {
 	Host       string   `json:"host"` // name the operator gave, or the address
 	IP         string   `json:"ip"`
 	Port       int      `json:"port"`
-	Protocol   string   `json:"protocol"` // "tcp"
+	Protocol   string   `json:"protocol"` // "tcp" or "udp"
 	Banner     string   `json:"banner,omitempty"`
 	TLS        *TLSInfo `json:"tls,omitempty"`
 	Product    string   `json:"product,omitempty"`
@@ -24,15 +24,62 @@ type Service struct {
 	// distribution build (such as "Ubuntu"), whose version may carry
 	// backported fixes.
 	Distro string `json:"distro,omitempty"`
+	// Components lists further software seen on the same port, such as
+	// the OpenSSL and PHP versions an Apache Server header names, or the
+	// web application behind the server. Each is matched against CVEs.
+	Components []Component `json:"components,omitempty"`
+	// OS is the operating system the service revealed, when it did.
+	OS string `json:"os,omitempty"`
+	// Title is the HTML title of a web page served on this port.
+	Title string `json:"title,omitempty"`
+	// Body is the start of a web page, kept only while the scan runs so
+	// fingerprints can read it.
+	Body string `json:"-"`
+	// Facts are short protocol details a probe learned (such as
+	// "smb.signing=not-required"), read by checks.
+	Facts map[string]string `json:"facts,omitempty"`
+}
+
+// Component is one piece of software identified on a service.
+type Component struct {
+	Product    string  `json:"product"`
+	Version    string  `json:"version,omitempty"`
+	CPE        string  `json:"cpe,omitempty"`
+	Confidence float64 `json:"confidence,omitempty"`
+}
+
+// Fact returns a fact a probe recorded, or "".
+func (s *Service) Fact(k string) string {
+	if s.Facts == nil {
+		return ""
+	}
+	return s.Facts[k]
+}
+
+// SetFact records a fact about the service.
+func (s *Service) SetFact(k, v string) {
+	if s.Facts == nil {
+		s.Facts = map[string]string{}
+	}
+	s.Facts[k] = v
 }
 
 // TLSInfo summarizes the certificate a TLS service presented.
 type TLSInfo struct {
 	Version  string    `json:"version"`
+	Cipher   string    `json:"cipher,omitempty"` // suite the server chose for Vigil's offer
 	Subject  string    `json:"subject"`
 	Issuer   string    `json:"issuer"`
 	NotAfter time.Time `json:"not_after"`
 	DNSNames []string  `json:"dns_names,omitempty"`
+	// SelfSigned is true for a certificate signed by its own key, and
+	// Trusted when the chain verifies against the scanning computer's
+	// trusted roots (for the scanned name, when there is one).
+	SelfSigned bool   `json:"self_signed,omitempty"`
+	Trusted    bool   `json:"trusted"`
+	SigAlg     string `json:"signature_algorithm,omitempty"`
+	KeyType    string `json:"key_type,omitempty"` // RSA, ECDSA, Ed25519
+	KeyBits    int    `json:"key_bits,omitempty"`
 }
 
 // Severity buckets follow CVSS v3 qualitative ratings.
@@ -52,6 +99,7 @@ type Finding struct {
 	Host        string    `json:"host"`
 	IP          string    `json:"ip,omitempty"`
 	Port        int       `json:"port"`
+	Protocol    string    `json:"protocol,omitempty"` // "udp" for UDP services; empty for TCP
 	Title       string    `json:"title"`
 	CVE         string    `json:"cve,omitempty"`
 	Severity    Severity  `json:"severity"`
@@ -95,8 +143,9 @@ type ScanResult struct {
 	Findings   []Finding `json:"findings"`
 	// Ports lists the ports scanned, and Passive is true when checks that
 	// send requests were skipped.
-	Ports   []int `json:"ports,omitempty"`
-	Passive bool  `json:"passive,omitempty"`
+	Ports    []int `json:"ports,omitempty"`
+	UDPPorts []int `json:"udp_ports,omitempty"`
+	Passive  bool  `json:"passive,omitempty"`
 	// CVEChecked is true when every CVE lookup succeeded, so a CVE missing
 	// from this scan really is gone.
 	CVEChecked bool `json:"cve_checked"`
@@ -106,6 +155,19 @@ type ScanResult struct {
 	Inventories []*Inventory `json:"inventories,omitempty"`
 	Settled     []string     `json:"settled,omitempty"`
 	Warnings    []string     `json:"warnings,omitempty"`
+	// Hosts lists the operating system each host revealed without a login.
+	Hosts []HostInfo `json:"hosts,omitempty"`
+}
+
+// HostInfo is what a scan learned about a host as a whole.
+type HostInfo struct {
+	Host string `json:"host"`
+	IP   string `json:"ip"`
+	// OS names the system ("Ubuntu 22.04", "Windows Server 2019"), and
+	// OSSource how it was learned ("ssh banner", "smb").
+	OS       string `json:"os,omitempty"`
+	OSSource string `json:"os_source,omitempty"`
+	OSCPE    string `json:"os_cpe,omitempty"`
 }
 
 // SeverityFromCVSS maps a CVSS v3 base score to a qualitative severity.

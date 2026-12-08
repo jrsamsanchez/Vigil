@@ -27,7 +27,9 @@ type Check struct {
 	// Active checks send a request to the target; passive ones only read
 	// what discovery already collected.
 	Active bool
-	Run    func(ctx context.Context, svc *model.Service, env Env) []model.Finding
+	// CVE, when set, is put on the check's findings.
+	CVE string
+	Run func(ctx context.Context, svc *model.Service, env Env) []model.Finding
 }
 
 // Env carries what a check may need besides the service.
@@ -37,8 +39,18 @@ type Env struct {
 	Dial    func(ctx context.Context, network, addr string) (net.Conn, error)
 }
 
-// All is the built-in check list.
-var All = []Check{
+// All returns every check a scan runs: the built-in ones written in Go,
+// then the YAML rules (built-in and loaded).
+func All() []Check {
+	rulesMu.RLock()
+	defer rulesMu.RUnlock()
+	return append(builtinChecks(), ruleList...)
+}
+
+func builtinChecks() []Check { return append(append([]Check(nil), goChecks...), protocolChecks...) }
+
+// goChecks are the first checks Vigil had.
+var goChecks = []Check{
 	{ID: "vigil-telnet", Title: "Telnet service exposed", Run: telnet},
 	{ID: "vigil-ftp-cleartext", Title: "FTP without TLS", Run: ftpCleartext},
 	{ID: "vigil-tls-expired", Title: "TLS certificate expired or expiring", Run: tlsExpiry},
@@ -51,6 +63,51 @@ var All = []Check{
 // Run executes every check on every service. Passive-only mode skips checks
 // that send requests.
 func Run(ctx context.Context, svcs []model.Service, passiveOnly bool, env Env) []model.Finding {
+	env = env.withDefaults()
+	var out []model.Finding
+	all := All()
+	for i := range svcs {
+		for _, c := range all {
+			if passiveOnly && c.Active {
+				continue
+			}
+			if ctx.Err() != nil {
+				return out
+			}
+			for _, f := range c.Run(ctx, &svcs[i], env) {
+				// A check that reports several things sets its own ID
+				// for each (vigil-eol-php), so they don't collide.
+				id := c.ID
+				if f.ID != "" {
+					id = f.ID
+				}
+				f.ID = fmt.Sprintf("%s:%d:%s", svcs[i].Host, svcs[i].Port, id)
+				f.Host, f.IP, f.Port = svcs[i].Host, svcs[i].IP, svcs[i].Port
+				if svcs[i].Protocol == "udp" {
+					f.Protocol = "udp"
+				}
+				if f.Product == "" && svcs[i].Product != "" {
+					f.Product, f.Version = svcs[i].Product, svcs[i].Version
+				}
+				f.Source = "vigil-check"
+				if f.Confidence == "" {
+					f.Confidence = model.ConfidenceConfirmed
+				}
+				if f.Title == "" {
+					f.Title = c.Title
+				}
+				if f.CVE == "" {
+					f.CVE = c.CVE
+				}
+				f.FirstSeen = env.Now
+				out = append(out, f)
+			}
+		}
+	}
+	return out
+}
+
+func (env Env) withDefaults() Env {
 	if env.Now.IsZero() {
 		env.Now = time.Now()
 	}
@@ -61,31 +118,7 @@ func Run(ctx context.Context, svcs []model.Service, passiveOnly bool, env Env) [
 		d := &net.Dialer{Timeout: env.Timeout}
 		env.Dial = d.DialContext
 	}
-	var out []model.Finding
-	for i := range svcs {
-		for _, c := range All {
-			if passiveOnly && c.Active {
-				continue
-			}
-			if ctx.Err() != nil {
-				return out
-			}
-			for _, f := range c.Run(ctx, &svcs[i], env) {
-				f.ID = fmt.Sprintf("%s:%d:%s", svcs[i].Host, svcs[i].Port, c.ID)
-				f.Host, f.IP, f.Port = svcs[i].Host, svcs[i].IP, svcs[i].Port
-				f.Source = "vigil-check"
-				if f.Confidence == "" {
-					f.Confidence = model.ConfidenceConfirmed
-				}
-				if f.Title == "" {
-					f.Title = c.Title
-				}
-				f.FirstSeen = env.Now
-				out = append(out, f)
-			}
-		}
-	}
-	return out
+	return env
 }
 
 func finding(sev model.Severity, cvss float64, evidence, fix string) []model.Finding {
@@ -183,7 +216,7 @@ func redisNoAuth(ctx context.Context, s *model.Service, env Env) []model.Finding
 		return nil
 	}
 	// The version is what the host says: keep it only if it looks like one.
-	if v := model.SafeVersion(between(resp, "redis_version:", "\r\n")); v != "" && s.Product == "" {
+	if v := model.SafeVersion(between(resp, "redis_version:", "\r\n")); v != "" && (s.Product == "" || s.Product == "Redis") && s.Version == "" {
 		s.Product, s.Version = "Redis", v
 		s.CPE = "cpe:2.3:a:redis:redis:" + v + ":*:*:*:*:*:*:*"
 		s.Confidence = 0.95

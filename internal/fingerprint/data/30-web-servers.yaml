@@ -1,0 +1,298 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Web servers, proxies and the libraries their headers name. Header rules
+# read the banner (status line and headers of the answer to GET /).
+
+- product: Apache HTTP Server
+  cpe: a:apache:http_server
+  match: '(?mi)^Server:[ \t]*Apache/([\d.]+)'
+  confidence: 0.9
+- product: Apache HTTP Server
+  cpe: a:apache:http_server
+  match: '(?mi)^Server:[ \t]*Apache[ \t]*\r?$'
+  confidence: 0.6
+- product: nginx
+  cpe: a:f5:nginx
+  match: '(?mi)^Server:[ \t]*nginx(?:/([\d.]+))?'
+  confidence: 0.9
+- product: OpenResty
+  cpe: a:openresty:openresty
+  match: '(?mi)^Server:[ \t]*openresty(?:/([\d.]+))?'
+  confidence: 0.9
+- product: Tengine
+  cpe: a:alibaba:tengine
+  match: '(?mi)^Server:[ \t]*Tengine(?:/([\d.]+))?'
+  confidence: 0.9
+- product: Microsoft IIS
+  cpe: a:microsoft:internet_information_services
+  match: '(?mi)^Server:[ \t]*Microsoft-IIS/([\d.]+)'
+  confidence: 0.9
+- product: Microsoft HTTP Server API
+  cpe: a:microsoft:http_server_api
+  match: '(?mi)^Server:[ \t]*Microsoft-HTTPAPI/([\d.]+)'
+  cve: false
+  os: Windows
+  confidence: 0.85
+- product: lighttpd
+  cpe: a:lighttpd:lighttpd
+  match: '(?mi)^Server:[ \t]*lighttpd/([\d.]+)'
+  confidence: 0.9
+- product: Caddy
+  cpe: a:caddyserver:caddy
+  match: '(?mi)^Server:[ \t]*Caddy()'
+  confidence: 0.7
+- product: Jetty
+  cpe: a:eclipse:jetty
+  match: '(?mi)^Server:[ \t]*Jetty\(([\d.]+)'
+  confidence: 0.85
+- product: LiteSpeed Web Server
+  cpe: a:litespeedtech:litespeed_web_server
+  match: '(?mi)^Server:[ \t]*LiteSpeed'
+  confidence: 0.8
+- product: OpenLiteSpeed
+  cpe: a:litespeedtech:openlitespeed
+  match: '(?mi)^Server:[ \t]*OpenLiteSpeed(?:/([\d.]+))?'
+  confidence: 0.85
+- product: Apache Traffic Server
+  cpe: a:apache:traffic_server
+  match: '(?mi)^(?:Server|Via):[^\r\n]*\bATS/([\d.]+)'
+  confidence: 0.85
+- product: Oracle HTTP Server
+  cpe: a:oracle:http_server
+  match: '(?mi)^Server:[ \t]*Oracle[- ]HTTP[- ]Server(?:[^\r\n]*?/([\d.]+))?'
+  confidence: 0.8
+- product: IBM HTTP Server
+  cpe: a:ibm:http_server
+  match: '(?mi)^Server:[ \t]*IBM_HTTP_Server(?:/([\d.]+))?'
+  confidence: 0.85
+- product: Squid
+  cpe: a:squid-cache:squid
+  match: '(?mi)^(?:Server|Via):[^\r\n]*\bsquid(?:/([\d.]+))?'
+  confidence: 0.85
+- product: Varnish
+  cpe: a:varnish-cache:varnish
+  match: '(?mi)^Via:[^\r\n]*\(Varnish/([\d.]+)\)'
+  confidence: 0.8
+- product: Tinyproxy
+  cpe: a:tinyproxy_project:tinyproxy
+  match: '(?mi)^Server:[ \t]*tinyproxy/([\d.]+)'
+  confidence: 0.9
+- product: Envoy
+  cpe: a:envoyproxy:envoy
+  match: '(?mi)^server:[ \t]*envoy[ \t]*\r?$'
+  confidence: 0.7
+- product: HAProxy
+  cpe: a:haproxy:haproxy
+  match: '(?mi)^Server:[ \t]*HAProxy(?:/([\d.]+))?'
+  confidence: 0.7
+- product: Traefik
+  cpe: a:traefik:traefik
+  match: '(?i)<title>Traefik</title>|traefik/dashboard'
+  in: body
+  confidence: 0.6
+- product: Apache Tomcat
+  cpe: a:apache:tomcat
+  match: 'Apache Tomcat(?:/| Version |\s+)(\d+\.\d+\.\d+)'
+  in: any
+  confidence: 0.85
+- product: Apache Tomcat
+  cpe: a:apache:tomcat
+  match: '(?mi)^Server:[ \t]*Apache-Coyote/[\d.]+'
+  confidence: 0.6
+- product: GlassFish Server
+  cpe: a:oracle:glassfish_server
+  match: 'GlassFish Server Open Source Edition\s+([\d.]+)'
+  in: any
+  confidence: 0.85
+- product: Undertow
+  cpe: a:redhat:undertow
+  match: '(?mi)^(?:Server|X-Powered-By):[ \t]*Undertow(?:/([\d.]+))?'
+  component: true
+  confidence: 0.75
+- product: WildFly
+  cpe: a:redhat:wildfly
+  match: '(?i)Welcome to WildFly'
+  in: body
+  confidence: 0.75
+- product: Oracle WebLogic Server
+  cpe: a:oracle:weblogic_server
+  match: '(?i)Oracle WebLogic Server|WebLogic Server Version: ([\d.]+)'
+  in: body
+  confidence: 0.75
+- product: Webmin
+  cpe: a:webmin:webmin
+  match: '(?mi)^Server:[ \t]*MiniServ/([\d.]+)'
+  confidence: 0.85
+- product: CherryPy
+  cpe: a:cherrypy:cherrypy
+  match: '(?mi)^Server:[ \t]*CherryPy/([\d.]+)'
+  confidence: 0.9
+- product: Tornado
+  cpe: a:tornadoweb:tornado
+  match: '(?mi)^Server:[ \t]*TornadoServer/([\d.]+)'
+  confidence: 0.9
+- product: Twisted Web
+  cpe: a:twistedmatrix:twisted
+  match: '(?mi)^Server:[ \t]*TwistedWeb/([\d.]+)'
+  confidence: 0.9
+- product: Werkzeug
+  cpe: a:palletsprojects:werkzeug
+  match: '(?mi)^Server:[^\r\n]*\bWerkzeug/([\d.]+)'
+  confidence: 0.9
+- product: Gunicorn
+  cpe: a:gunicorn:gunicorn
+  match: '(?mi)^Server:[ \t]*gunicorn(?:/([\d.]+))?'
+  confidence: 0.85
+- product: Uvicorn
+  cpe: a:encode:uvicorn
+  match: '(?mi)^Server:[ \t]*uvicorn'
+  confidence: 0.8
+- product: Mongoose
+  cpe: a:cesanta:mongoose
+  match: '(?mi)^Server:[ \t]*Mongoose(?:/([\d.]+))?'
+  confidence: 0.8
+- product: Boa
+  cpe: a:boa:boa_web_server
+  match: '(?mi)^Server:[ \t]*Boa/([\d.]+[\w.]*)'
+  confidence: 0.85
+- product: GoAhead
+  cpe: a:embedthis:goahead
+  match: '(?mi)^Server:[ \t]*GoAhead(?:-Webs|-http)?(?:/([\d.]+))?'
+  confidence: 0.8
+- product: thttpd
+  cpe: a:acme:thttpd
+  match: '(?mi)^Server:[ \t]*thttpd/([\d.]+\w*)'
+  confidence: 0.85
+- product: mini_httpd
+  cpe: a:acme:mini_httpd
+  match: '(?mi)^Server:[ \t]*mini_httpd/([\d.]+)'
+  confidence: 0.85
+- product: RomPager
+  cpe: a:allegrosoft:rompager
+  match: '(?mi)^Server:[ \t]*RomPager/([\d.]+)'
+  confidence: 0.9
+- product: CUPS
+  cpe: a:openprinting:cups
+  match: '(?mi)^Server:[ \t]*CUPS/([\d.]+)'
+  confidence: 0.85
+- product: Apache CouchDB
+  cpe: a:apache:couchdb
+  match: '(?mi)^Server:[ \t]*CouchDB/([\d.]+)'
+  confidence: 0.9
+- product: Kestrel
+  cpe: a:microsoft:asp.net_core
+  match: '(?mi)^Server:[ \t]*Kestrel'
+  cve: false
+  confidence: 0.75
+- product: Lotus Domino
+  cpe: a:hcltech:domino
+  match: '(?mi)^Server:[ \t]*Lotus-Domino'
+  confidence: 0.8
+- product: Hikvision web server
+  cpe: h:hikvision:camera
+  match: '(?mi)^Server:[ \t]*(?:App-webs/|DNVRS-Webs|Hikvision-Webs)'
+  cve: false
+  confidence: 0.8
+- product: Proxmox VE API
+  cpe: a:proxmox:virtual_environment
+  match: '(?mi)^Server:[ \t]*pve-api-daemon'
+  cve: false
+  confidence: 0.85
+- product: HP iLO
+  cpe: h:hp:integrated_lights-out
+  match: '(?mi)^Server:[ \t]*HP-iLO-Server/([\d.]+)'
+  cve: false
+  confidence: 0.85
+- product: SonicWall
+  cpe: o:sonicwall:sonicos
+  match: '(?mi)^Server:[ \t]*SonicWALL'
+  cve: false
+  confidence: 0.8
+- product: F5 BIG-IP
+  cpe: a:f5:big-ip_local_traffic_manager
+  match: '(?mi)^(?:Server:[ \t]*BigIP|Set-Cookie:[ \t]*BIGipServer)'
+  cve: false
+  confidence: 0.75
+- product: MinIO
+  cpe: a:minio:minio
+  match: '(?mi)^Server:[ \t]*MinIO'
+  confidence: 0.85
+- product: Splunk
+  cpe: a:splunk:splunk
+  match: '(?mi)^Server:[ \t]*Splunkd'
+  confidence: 0.85
+
+# Components: libraries and languages that headers name.
+- product: OpenSSL
+  cpe: a:openssl:openssl
+  match: '(?mi)^Server:[^\r\n]*\bOpenSSL/(\d+\.\d+\.\d+[a-z]?)'
+  component: true
+  confidence: 0.85
+- product: mod_ssl
+  cpe: a:modssl:mod_ssl
+  match: '(?mi)^Server:[^\r\n]*\bmod_ssl/([\d.]+)'
+  component: true
+  confidence: 0.85
+- product: PHP
+  cpe: a:php:php
+  match: '(?mi)^(?:Server|X-Powered-By):[^\r\n]*\bPHP/(\d+\.\d+\.\d+)'
+  component: true
+  confidence: 0.85
+- product: Perl
+  cpe: a:perl:perl
+  match: '(?mi)^Server:[^\r\n]*\bPerl/v?([\d.]+)'
+  component: true
+  confidence: 0.8
+- product: Python
+  cpe: a:python:python
+  match: '(?mi)^Server:[^\r\n]*\b(?:C?Python)/(\d+\.\d+\.\d+)'
+  component: true
+  confidence: 0.85
+- product: mod_perl
+  cpe: a:apache:mod_perl
+  match: '(?mi)^Server:[^\r\n]*\bmod_perl/([\d.]+)'
+  component: true
+  confidence: 0.8
+- product: mod_wsgi
+  cpe: a:modwsgi:mod_wsgi
+  match: '(?mi)^Server:[^\r\n]*\bmod_wsgi/([\d.]+)'
+  component: true
+  confidence: 0.8
+- product: mod_jk
+  cpe: a:apache:tomcat_jk_connector
+  match: '(?mi)^Server:[^\r\n]*\bmod_jk/([\d.]+)'
+  component: true
+  confidence: 0.8
+- product: Phusion Passenger
+  cpe: a:phusion:passenger
+  match: '(?mi)^(?:Server|X-Powered-By):[^\r\n]*\bPhusion[_ ]Passenger(?:\(R\))?/?([\d.]+)?'
+  component: true
+  confidence: 0.8
+- product: ASP.NET
+  cpe: a:microsoft:asp.net
+  match: '(?mi)^X-(?:Powered-By:[ \t]*ASP\.NET|AspNet-Version:[ \t]*([\d.]+))'
+  component: true
+  cve: false
+  os: Windows
+  confidence: 0.8
+- product: Express
+  cpe: a:expressjs:express
+  match: '(?mi)^X-Powered-By:[ \t]*Express'
+  component: true
+  confidence: 0.75
+- product: Next.js
+  cpe: a:vercel:next.js
+  match: '(?mi)^X-Powered-By:[ \t]*Next\.js(?: ([\d.]+))?'
+  component: true
+  confidence: 0.75
+- product: Servlet container
+  cpe: a:oracle:java_servlet
+  match: '(?mi)^X-Powered-By:[ \t]*Servlet/[\d.]+'
+  component: true
+  cve: false
+  confidence: 0.5
+- product: Intel Active Management Technology
+  cpe: o:intel:active_management_technology_firmware
+  match: '(?mi)^Server:[ \t]*Intel\(R\) Active Management Technology ([\d.]+)'
+  confidence: 0.9

@@ -1,0 +1,72 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Raw protocol checks: one opening message, one answer.
+
+- id: vigil-ajp-exposed
+  title: Apache JServ Protocol (AJP) connector exposed
+  severity: high
+  cvss: 7.5
+  when: {ports: [8009]}
+  request: {send: "\x12\x34\x00\x01\x0a"}
+  match: {response: '^AB\x00\x01\x09'}
+  evidence: the port answered an AJP CPing with CPong
+  remediation: Bind the AJP connector to localhost or turn it off, and set a secret (Tomcat 9.0.31 and later require one); an exposed AJP connector led to Ghostcat (CVE-2020-1938).
+
+- id: vigil-adb-exposed
+  title: Android Debug Bridge open without authentication
+  severity: critical
+  cvss: 9.8
+  when: {ports: [5555]}
+  request: {send: "\x43\x4e\x58\x4e\x00\x00\x00\x01\x00\x10\x00\x00\x07\x00\x00\x00\x32\x02\x00\x00\xbc\xb1\xa7\xb1host::\x00"}
+  match: {response: '^CNXN'}
+  evidence: the device accepted an ADB connection without asking for a key
+  remediation: Turn ADB over TCP off (adb usb, or setprop service.adb.tcp.port -1) and block port 5555; ADB gives a shell on the device.
+
+- id: vigil-smtp-no-starttls
+  title: SMTP server without STARTTLS
+  severity: low
+  cvss: 3.7
+  when: {ports: [25, 587], banner: '^220'}
+  request: {send: "EHLO vigil.invalid\r\nQUIT\r\n"}
+  match: {response: '(?m)^250[ -]', not_response: '(?mi)^250[ -]STARTTLS'}
+  evidence: the EHLO answer does not offer STARTTLS
+  remediation: Offer STARTTLS with a valid certificate, so mail and passwords are encrypted in transit.
+
+- id: vigil-imap-no-starttls
+  title: IMAP server without STARTTLS
+  severity: low
+  cvss: 3.7
+  when: {ports: [143], banner: '^\* OK'}
+  request: {send: "a1 CAPABILITY\r\na2 LOGOUT\r\n"}
+  match: {response: '(?m)^\* CAPABILITY', not_response: '(?i)STARTTLS'}
+  evidence: the CAPABILITY answer does not offer STARTTLS
+  remediation: Offer STARTTLS (or use IMAPS on 993 only) so passwords are not sent in clear text.
+
+- id: vigil-pop3-no-stls
+  title: POP3 server without STLS
+  severity: low
+  cvss: 3.7
+  when: {ports: [110], banner: '^\+OK'}
+  request: {send: "CAPA\r\nQUIT\r\n"}
+  match: {response: '(?m)^\+OK', not_response: '(?mi)^STLS'}
+  evidence: the CAPA answer does not offer STLS
+  remediation: Offer STLS (or use POP3S on 995 only) so passwords are not sent in clear text.
+
+- id: vigil-cisco-smart-install
+  title: Cisco Smart Install port open
+  severity: high
+  cvss: 9.8
+  cve: CVE-2018-0171
+  confidence: version_only
+  when: {ports: [4786], protocol: tcp}
+  evidence: TCP 4786 (Cisco Smart Install) accepts connections; Vigil does not send Smart Install messages, so confirm the switch has the feature on
+  remediation: Turn Smart Install off on every switch (no vstack) or block TCP 4786; it is widely exploited (in CISA's KEV list).
+
+- id: vigil-intel-amt-exposed
+  title: Intel AMT management interface reachable
+  severity: medium
+  cvss: 6.5
+  when: {ports: [16992, 16993]}
+  evidence: the Intel Active Management Technology web interface answers
+  remediation: Keep AMT on a management network and update its firmware (CVE-2017-5689 let anyone log in); turn AMT off where unused.

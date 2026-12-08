@@ -232,7 +232,11 @@ func covered(res *model.ScanResult, ips map[string]bool) func(model.Finding) boo
 		ports[p] = true
 	}
 	active := map[string]bool{}
-	for _, c := range checks.All {
+	udp := map[int]bool{}
+	for _, p := range res.UDPPorts {
+		udp[p] = true
+	}
+	for _, c := range checks.All() {
 		if c.Active {
 			active[c.ID] = true
 		}
@@ -247,7 +251,7 @@ func covered(res *model.ScanResult, ips map[string]bool) func(model.Finding) boo
 			// read the host's packages and matched them.
 			return ips[f.IP] && settled[f.IP]
 		}
-		if !ips[f.IP] || !ports[f.Port] {
+		if !ips[f.IP] || (f.Protocol == "udp" && !udp[f.Port]) || (f.Protocol != "udp" && !ports[f.Port]) {
 			return false
 		}
 		if f.CVE != "" {

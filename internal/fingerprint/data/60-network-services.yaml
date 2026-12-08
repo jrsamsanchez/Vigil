@@ -1,0 +1,99 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Network services found by UDP discovery (internal/discovery/udp.go),
+# which writes their answers as lines such as "DNS version.bind: 9.18.1".
+
+- product: ISC BIND
+  cpe: a:isc:bind
+  match: '^DNS version\.bind: (\d+\.\d+\.\d+)(?:-[A-Za-z0-9.+~-]*|-P\d+)?\s*$'
+  confidence: 0.85
+- product: dnsmasq
+  cpe: a:thekelleys:dnsmasq
+  match: '^DNS version\.bind: dnsmasq-(\d+\.\d+)'
+  confidence: 0.95
+- product: Unbound
+  cpe: a:nlnetlabs:unbound
+  match: '^DNS version\.bind: unbound (\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: PowerDNS Recursor
+  cpe: a:powerdns:recursor
+  match: '^DNS version\.bind: PowerDNS Recursor (\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: PowerDNS Authoritative Server
+  cpe: a:powerdns:authoritative_server
+  match: '^DNS version\.bind: PowerDNS Authoritative Server (\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: Knot DNS
+  cpe: a:nic:knot_dns
+  match: '^DNS version\.bind: Knot DNS (\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: DNS server
+  fallback: true
+  cpe: a:dns:server
+  match: '^DNS '
+  cve: false
+  confidence: 0.6
+
+- product: NTP (ntpd)
+  cpe: a:ntp:ntp
+  match: '^NTP version="?ntpd (\d+\.\d+\.\d+(?:p\d+)?)'
+  confidence: 0.95
+- product: NTP server
+  fallback: true
+  cpe: a:ntp:server
+  match: '^NTP '
+  cve: false
+  confidence: 0.6
+
+- product: Net-SNMP
+  cpe: a:net-snmp:net-snmp
+  match: '^SNMP sysDescr: .*\bNet-SNMP(?:[ /]v?(\d+\.\d+(?:\.\d+)?))?'
+  confidence: 0.8
+- product: SNMP agent
+  fallback: true
+  cpe: a:snmp:agent
+  match: '^SNMP'
+  cve: false
+  confidence: 0.6
+
+- product: MiniUPnPd
+  cpe: a:miniupnp_project:miniupnpd
+  match: '^SSDP SERVER: .*\bMiniUPnPd/(\d+\.\d+(?:\.\d+)?)'
+  confidence: 0.9
+- product: libupnp
+  cpe: a:libupnp_project:libupnp
+  match: '^SSDP SERVER: .*\bPortable SDK for UPnP devices/(\d+\.\d+\.\d+)'
+  confidence: 0.9
+- product: UPnP device
+  fallback: true
+  cpe: a:upnp:device
+  match: '^SSDP '
+  cve: false
+  confidence: 0.6
+
+- product: Asterisk
+  cpe: a:digium:asterisk
+  match: '^SIP (?:User-Agent|Server): .*\bAsterisk(?: PBX)? (\d+\.\d+\.\d+)'
+  confidence: 0.9
+- product: FreeSWITCH
+  cpe: a:freeswitch:freeswitch
+  match: '^SIP (?:User-Agent|Server): FreeSWITCH(?:-mod_sofia/(\d+\.\d+\.\d+))?'
+  confidence: 0.9
+- product: SIP service
+  fallback: true
+  cpe: a:sip:server
+  match: '^SIP '
+  cve: false
+  confidence: 0.6
+
+- product: IPMI (BMC)
+  cpe: h:ipmi:bmc
+  match: '^IPMI '
+  cve: false
+  confidence: 0.9
+- product: NetBIOS name service
+  cpe: o:microsoft:windows
+  match: '^NetBIOS '
+  cve: false
+  confidence: 0.6

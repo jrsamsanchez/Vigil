@@ -93,15 +93,35 @@ can be against the law.
    and every address they resolve to must be inside the listed networks, so a scope always
    lists networks (a scope of domains alone is refused). The file may hold only `networks:`
    and `domains:`: a misspelt key is an error, not silently ignored. Nothing is sent before this.
-2. **Finds open ports** with TCP connect scans of about 90 common ports, or the ports you
-   list (`--ports 22,80,8000-8100`), at most 500 new connections a second (`--rate`).
-3. **Identifies software** from what each port answers and the TLS certificate it shows,
-   and names it in CPE form, the way the NVD does.
-4. **Runs safe checks**: Telnet and plain FTP exposed, expired or old TLS, the Docker API
-   without TLS, Redis without a password (one read-only `INFO`), and HTTP `TRACE`
-   enabled. `--passive` skips the checks that send a request.
-5. **Matches CVEs.** For each product with a version, Vigil asks the NVD's CVE API for the
-   product's CVEs and compares the version with each CVE's affected ranges. Only product
+2. **Finds open ports** with TCP connect scans of about 140 common ports, or the ports
+   you list (`--ports 22,80,8000-8100`), at most 500 new connections a second (`--rate`).
+   It also asks eight UDP services in their own protocol (DNS, NTP, NetBIOS, SNMP, IPMI,
+   SSDP, SIP and memcached; `--udp off` skips them). Raw printer ports (9100 to 9107) are
+   only connected to, never sent data, and industrial control ports are left out unless
+   you list them.
+3. **Identifies software** from what each port answers: banners, web page headers and
+   content, the TLS certificate, and the opening handshake of protocols that wait for the
+   client (SMB, SQL Server, MongoDB, RDP, AMQP, MQTT, X11, PostgreSQL, ZooKeeper,
+   memcached, Redis). About 220 [fingerprint rules](docs/fingerprints.md), written as YAML
+   data, name over 200 products in CPE form, including the libraries a server names (the
+   OpenSSL and PHP behind Apache) and web applications (Confluence, Jenkins, Grafana,
+   Exchange, GitLab, Citrix, Fortinet and more). Each host's operating system is named
+   when a service reveals it (Windows builds from SMB, Ubuntu and Debian releases from
+   SSH, Windows Server from IIS).
+4. **Runs safe checks**: about 80 of them, in Go or as [YAML rules](docs/checks.md) you can
+   add to. They cover SSH (weak algorithms, Terrapin), TLS (old versions accepted, RC4 and
+   3DES, self-signed, untrusted, weak signatures and keys, expiry), SMB 1 and signing, RDP
+   without NLA, VNC and X11 open to anyone, databases and services that answer without a
+   login (MongoDB, Redis, Elasticsearch, memcached, CouchDB, Solr, Kubernetes kubelets and
+   API, etcd, Consul, Hadoop YARN, Docker), exposed `.git`, `.env` and debug pages,
+   reflection-prone UDP services, IPMI, and software past its end of support (PHP,
+   OpenSSL, Tomcat, MySQL, SQL Server, Exchange, Windows, Ubuntu, Debian and more).
+   `--passive` skips the checks that send a request.
+5. **Matches CVEs.** For each product with a version, Vigil asks the NVD's CVE API (or its
+   local database) for the product's CVEs and compares the version with each CVE's
+   affected ranges. When a Debian or Ubuntu SSH banner names its package build, Vigil
+   matches that package against the distribution's own advisories instead, so fixes the
+   distribution backported are not reported. Only product
    names are sent (`openbsd openssh`), never addresses or host names. Answers are cached
    for a day.
 6. **Ranks** with the CISA KEV catalog and EPSS scores, which are downloaded whole or for
@@ -111,6 +131,9 @@ can be against the law.
 | --- | --- |
 | `--scope FILE` | The networks and domains you may scan (required) |
 | `--ports top\|LIST` | Ports to scan |
+| `--udp default\|off\|LIST` | UDP services to ask |
+| `--snmp-community LIST` | SNMP communities to try (none by default) |
+| `--fingerprints DIR`, `--checks DIR` | Add your own fingerprint rules and checks |
 | `--skip LIST` | Addresses or networks never to scan |
 | `--rate N`, `--gentle` | Speed; gentle scans one probe at a time, 20 a second |
 | `--passive` | Only read what ports show; no extra requests |
@@ -129,11 +152,18 @@ KEV and EPSS off with `off`.
 ## How it compares with OpenVAS
 
 [OpenVAS](https://www.openvas.org) (Greenbone Community Edition) runs far more tests
-today: well over 100,000, including authenticated checks of installed patches. Vigil does
-not match that yet. Where Vigil is ahead: it is one binary with nothing to sync before the
-first scan, it scans a /24 in minutes, and it ranks findings by real-world exploitation
-(KEV and EPSS) rather than CVSS alone. The [roadmap](docs/roadmap.md) says how Vigil
-plans to close the coverage gap.
+today: well over 100,000, many of them one per CVE per product. Vigil closes much of that
+gap differently: it identifies the product and version once, then matches every CVE the
+NVD lists for it, so one fingerprint covers what OpenVAS needs hundreds of version tests
+for. Its own checks cover the misconfigurations OpenVAS is most often run to find (weak
+SSH and TLS, SMB, RDP, open databases and admin pages, end of support). What OpenVAS still
+does that Vigil does not: authenticated patch checks for every distribution and many
+Windows applications (Vigil covers Debian, Ubuntu, Red Hat, AlmaLinux, Rocky, Alpine and
+Windows updates), and thousands of single-product web and appliance tests. Where Vigil is
+ahead: one binary with nothing to sync before the first scan, a /24 in minutes, findings
+ranked by real-world exploitation (KEV and EPSS), checks and fingerprints you can read and
+extend as YAML, and distribution package matching from SSH banners without a login. The
+[roadmap](docs/roadmap.md) says what comes next.
 
 ## Building and contributing
 
