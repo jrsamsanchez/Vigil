@@ -5,12 +5,16 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
+	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -18,10 +22,13 @@ import (
 	"time"
 
 	"github.com/jrsamsanchez/vigil/internal/credscan"
+	"github.com/jrsamsanchez/vigil/internal/discovery"
+	"github.com/jrsamsanchez/vigil/internal/fleet"
 	"github.com/jrsamsanchez/vigil/internal/intel"
 	"github.com/jrsamsanchez/vigil/internal/model"
 	"github.com/jrsamsanchez/vigil/internal/risk"
 	"github.com/jrsamsanchez/vigil/internal/scan"
+	"github.com/jrsamsanchez/vigil/internal/scope"
 	"github.com/jrsamsanchez/vigil/internal/server"
 	"github.com/jrsamsanchez/vigil/internal/store"
 	"github.com/jrsamsanchez/vigil/internal/vulndb"
@@ -94,11 +101,42 @@ func runServe(ctx context.Context, args []string, stderr io.Writer) error {
 	if !*noCVE {
 		runner.Local = db
 	}
-	runner.Credentialed = func(ctx context.Context, ids []string, res *model.ScanResult) []string {
-		return credentialed(ctx, db, vault, ids, res, scan.Options{Local: runner.Local, Cache: cache,
-			KEVURL: in.KEVURL, EPSSURL: in.EPSSURL, HTTP: in.HTTP, Log: log}, log)
+	anOpts := scan.Options{Cache: cache, KEVURL: in.KEVURL, EPSSURL: in.EPSSURL, HTTP: in.HTTP, Log: log}
+	runner.Collect = func(ctx context.Context, job fleet.Job, progress func(done, total int)) (*model.ScanResult, error) {
+		return collectJob(ctx, job, vault, progress, log, nil)
 	}
+	runner.Credentialed = func(ctx context.Context, res *model.ScanResult) []string {
+		o := anOpts
+		o.Local = runner.Local
+		return credentialed(ctx, db, res, o, log)
+	}
+	runner.Logins = func(ids []string) (json.RawMessage, error) { return credscan.SealForScanner(vault, ids) }
+
+	reg, err := fleet.OpenRegistry(*data)
+	if err != nil {
+		return fmt.Errorf("scanners: %w", err)
+	}
+	pin, err := fleet.Pin(cert)
+	if err != nil {
+		return fmt.Errorf("TLS certificate: %w", err)
+	}
+	hub := &fleet.Hub{Reg: reg, Work: runner, Pin: pin, Version: version, Loopback: loopbackListen(*listen), User: server.User, Log: log,
+		InScope: func(p netip.Prefix) bool {
+			sc := st.Scope()
+			a, err := scope.New(sc.Networks, sc.Domains)
+			if err != nil {
+				return false
+			}
+			for _, n := range a.Networks {
+				if n.Bits() <= p.Bits() && n.Contains(p.Addr()) {
+					return true
+				}
+			}
+			return false
+		}}
+	runner.Fleet, runner.Wake = reg, hub.Wake
 	runner.Start(ctx)
+	go hub.Watch(ctx)
 
 	inUse := func(id string) bool {
 		for _, sc := range st.Scans() {
@@ -109,6 +147,7 @@ func runServe(ctx context.Context, args []string, stderr io.Writer) error {
 		return false
 	}
 	extra := vault.Routes(inUse)
+	maps.Copy(extra, hub.AdminRoutes())
 	extra["GET /api/vulndb"] = func(w http.ResponseWriter, r *http.Request) { server.WriteJSON(w, db.Status()) }
 	extra["POST /api/vulndb/sync"] = func(w http.ResponseWriter, r *http.Request) {
 		go func() {
@@ -118,9 +157,16 @@ func runServe(ctx context.Context, args []string, stderr io.Writer) error {
 		}()
 		server.WriteJSON(w, map[string]any{"started": true})
 	}
-	srv := &server.Server{Store: st, Auth: auth, Runner: runner, Log: log, Extra: extra, Info: func() map[string]any {
+	srv := &server.Server{Store: st, Auth: auth, Runner: runner, Log: log, Extra: extra, Public: hub.ScannerRoutes(), Info: func() map[string]any {
+		scanners, _ := reg.List()
+		online := 0
+		for _, s := range scanners {
+			if s.State != "offline" {
+				online++
+			}
+		}
 		return map[string]any{"version": version, "cve_lookups": !*noCVE, "nvd_api_key": os.Getenv("VIGIL_NVD_API_KEY") != "",
-			"credentialed_scans": true}
+			"credentialed_scans": true, "scanners": len(scanners), "scanners_online": online, "this_server_scans": reg.Settings().ScansLocally()}
 	}}
 
 	host := *listen
@@ -153,33 +199,77 @@ func runInitialPassword(args []string) error {
 	return nil
 }
 
-// credentialed runs the credentialed step of a scan and folds its results
-// into res: package findings are added, and version-only network findings
-// on hosts whose packages were matched are settled by that data.
-func credentialed(ctx context.Context, db *vulndb.DB, vault *credscan.Vault, ids []string, res *model.ScanResult, o scan.Options, log *slog.Logger) []string {
-	want := func(inv *model.Inventory) {
+// credentialed matches the inventories a scan read (on this server or on
+// scanners) to advisories: package findings are added, and version-only
+// network findings on hosts whose packages were matched are settled by
+// that data.
+func credentialed(ctx context.Context, db *vulndb.DB, res *model.ScanResult, o scan.Options, log *slog.Logger) []string {
+	var warnings []string
+	var pkgFindings []model.Finding
+	network := res.Findings
+	now := time.Now().UTC()
+	for _, inv := range res.Inventories {
 		if err := db.Ensure(ctx, inv); err != nil && !errors.Is(err, vulndb.ErrNotCovered) {
 			log.Warn("advisories for host", "host", inv.IP, "err", err)
 		}
-	}
-	invs, pkgFindings, warnings := credscan.Run(ctx, db, want, vault, ids, res.Services, log)
-	network := res.Findings
-	for _, inv := range invs {
 		vulns, err := credscan.Match(ctx, db, inv)
 		if err != nil {
 			if errors.Is(err, vulndb.ErrNotCovered) {
 				warnings = append(warnings, fmt.Sprintf("%s: signed in, but no advisory source covers %s yet, so its packages were not checked", inv.IP, osName(inv)))
+			} else {
+				warnings = append(warnings, fmt.Sprintf("%s (%s): the installed packages were read but could not be matched to advisories: %v", inv.Host, inv.IP, err))
 			}
 			continue
 		}
+		pkgFindings = append(pkgFindings, credscan.Findings(inv, vulns, now)...)
 		network = credscan.Settle(network, inv, vulns)
 		res.Settled = append(res.Settled, inv.IP)
 	}
-	res.Inventories = invs
 	res.Findings = append(network, pkgFindings...)
 	warnings = append(warnings, scan.Enrich(ctx, log, o.HTTP, o, res.Findings)...)
 	risk.Rank(res.Findings)
 	return warnings
+}
+
+// collectJob runs one part of a scan: ports, software and safe checks,
+// then, with logins, the hosts' installed packages. It is what this
+// server and every scanner run; matching to vulnerabilities is left to
+// the server.
+func collectJob(ctx context.Context, job fleet.Job, logins credscan.Logins, progress func(done, total int), log *slog.Logger,
+	tune func(*discovery.Options)) (*model.ScanResult, error) {
+	o, err := server.JobOptions(job, tune)
+	if err != nil {
+		return nil, err
+	}
+	o.Log, o.Progress = log, progress
+	res, err := scan.Collect(ctx, o)
+	if err != nil {
+		return nil, err
+	}
+	if len(job.Credentials) > 0 {
+		if logins == nil {
+			res.Warnings = append(res.Warnings, "Credentialed scans are not available here.")
+		} else {
+			invs, _, warns := credscan.Run(ctx, nil, nil, logins, job.Credentials, res.Services, log)
+			res.Inventories = invs
+			res.Warnings = append(res.Warnings, warns...)
+		}
+	}
+	return res, ctx.Err()
+}
+
+// loopbackListen reports whether an address to listen on is this
+// computer only, which scanners can't reach.
+func loopbackListen(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil || host == "" {
+		return false
+	}
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 func osName(inv *model.Inventory) string {

@@ -22,10 +22,18 @@ grows in the order below.
 - Credentialed scans over SSH and WinRM with encrypted logins, no agent
 - Local vulnerability database: NVD, KEV, EPSS, OSV distribution advisories, Microsoft updates; offline mirrors
 
+## Done in 0.3
+
+- Scanners: `vigil join` and `vigil scanner`, added with a one-time join token from the
+  Scanners page and installed as a service on Linux (systemd) and Windows
+- Scans split into parts: each scanner its zone's networks, the rest shared by the server
+  and the scanners without networks; parts go back to the queue when a scanner goes quiet
+- Scanners only collect; the server matches results to vulnerabilities with its database
+
 ## Next
 
-1. **Scheduling and zones:** scheduled scans; `vigil scanner` inside a network zone
-   reporting to one server; more than one user with roles; passkeys.
+1. **Scheduling and users:** scheduled scans; more than one user with roles; passkeys;
+   moving the server's background work to a standby server.
 2. **More coverage:** a YAML check format with many more safe checks, UDP discovery,
    more fingerprints, a built-in KEV snapshot, macOS and Windows application advisories.
 3. **Signalith:** a change in Signalith that files `vigil:scan` events under

@@ -15,15 +15,21 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/jrsamsanchez/vigil/internal/discovery"
+	"github.com/jrsamsanchez/vigil/internal/fleet"
 	"github.com/jrsamsanchez/vigil/internal/intel"
 	"github.com/jrsamsanchez/vigil/internal/report"
 	"github.com/jrsamsanchez/vigil/internal/scan"
 	"github.com/jrsamsanchez/vigil/internal/scope"
 	"github.com/jrsamsanchez/vigil/internal/signalith"
 )
+
+// exitRemoved is the exit status of a scanner its server removed; the
+// systemd unit doesn't restart it.
+const exitRemoved = 3
 
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
@@ -34,6 +40,8 @@ Usage:
   vigil serve [--data FOLDER] [--listen :8443]
   vigil initial-password [--data FOLDER]
   vigil scan --scope scope.yaml [options] TARGET...
+  vigil join [--service] TOKEN
+  vigil scanner [--data FOLDER]
   vigil version
 
 TARGET is an address (192.0.2.10), a network up to a /16 (192.0.2.0/24),
@@ -42,6 +50,10 @@ domains; Vigil refuses to scan anything else.
 
 "vigil serve" starts the web interface. Run "vigil serve -h" or
 "vigil scan -h" for their options.
+
+"vigil join" and "vigil scanner" make this computer a scanner for a Vigil
+server, to scan a network zone from inside it or to add scanning capacity.
+Get the line to run from the server's Scanners page.
 `
 
 func main() {
@@ -49,7 +61,7 @@ func main() {
 		fmt.Fprint(os.Stderr, usage)
 		os.Exit(2)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var err error
 	switch os.Args[1] {
@@ -57,6 +69,10 @@ func main() {
 		err = runScan(ctx, os.Args[2:], os.Stdout, os.Stderr)
 	case "serve":
 		err = runServe(ctx, os.Args[2:], os.Stderr)
+	case "join":
+		err = runJoin(ctx, os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
+	case "scanner":
+		err = runScanner(ctx, os.Args[2:], os.Stderr)
 	case "initial-password":
 		err = runInitialPassword(os.Args[2:])
 	case "version", "--version", "-v":
@@ -69,6 +85,10 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "vigil:", err)
+		if fleet.IsRemoved(err) {
+			// The service manager must not restart a removed scanner.
+			os.Exit(exitRemoved)
+		}
 		os.Exit(1)
 	}
 }

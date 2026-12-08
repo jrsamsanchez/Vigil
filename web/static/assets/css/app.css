@@ -1557,3 +1557,13 @@ fieldset.field > legend { padding: 0; margin-bottom: 6px; }
   .auth__hero { display: none; }
   .auth__panel-top .brand { display: inline-flex; }
 }
+
+/* scanners: a zone's networks, the join line and the dialog that makes it */
+.net-list { display: grid; gap: 4px; }
+.net { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.net .cell-note { margin: 0; }
+dialog.modal.modal--wide { width: min(720px, calc(100vw - 32px)); }
+.cmd { position: relative; border-radius: var(--r-md); background: var(--hover); box-shadow: inset 0 0 0 1px var(--line-subtle); }
+.cmd__text { margin: 0; padding: 12px 14px 40px; font: 500 var(--fs-xs)/1.6 var(--font-mono); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+.cmd__bar { position: absolute; right: 6px; bottom: 6px; }
+.live { display: flex; align-items: center; gap: 10px; color: var(--text-2); }

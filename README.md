@@ -34,6 +34,10 @@ weaknesses, and ranks everything so the few findings attackers actually use come
   macOS) or WinRM over HTTPS (Windows), runs only read-only commands to list installed
   packages and updates, and matches them to the distribution's or Microsoft's advisories
   ([how](docs/credentialed-scans.md)).
+- **Scanners when you need them.** One server scans alone by default. Add a scanner inside
+  a network behind a firewall, or more of them to share big scans, with one line from the
+  Scanners page: the same program joins as a service on Linux or Windows, asks the server
+  for work over HTTPS and needs no internet access ([how](docs/scanners.md)).
 - **A local vulnerability database.** NVD, CISA KEV, EPSS, OSV distribution advisories
   (Debian, Ubuntu, Red Hat, AlmaLinux, Rocky Linux, Alpine) and Microsoft's security updates
   are kept in the data folder and updated daily, so scans match offline
