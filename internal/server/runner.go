@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -415,6 +416,13 @@ func (r *Runner) Finish(worker, job string, o fleet.Outcome) error {
 	case o.Result == nil:
 		status, msg = store.ScanFailed, "the scanner sent no result"
 	}
+	if status == store.ScanDone && worker != fleet.Local {
+		// A scanner reports on its own part only: anything about an
+		// address outside it is dropped.
+		if allow, err := r.allowlist(); err == nil {
+			keepPart(o.Result, p.Targets, allow)
+		}
+	}
 	if status == store.ScanDone {
 		if r.partials[scanID] == nil {
 			r.partials[scanID] = map[string]*model.ScanResult{}
@@ -584,6 +592,47 @@ func (r *Runner) analyse(sc store.Scan, done []store.Part, results []*model.Scan
 		}
 	})
 	r.log().Info("scan done", "scan", id, "parts", len(sc.Parts), "hosts", len(hosts), "findings", len(res.Findings))
+}
+
+// keepPart drops from a scanner's result what is not about its part's
+// addresses. A host name in the part may resolve differently inside the
+// scanner's zone, so for a part with names anything inside the scope is
+// kept.
+func keepPart(res *model.ScanResult, targets []string, allow *scope.Allowlist) {
+	var nets []netip.Prefix
+	names := false
+	for _, t := range targets {
+		if p, err := netip.ParsePrefix(t); err == nil {
+			nets = append(nets, p.Masked())
+		} else if a, err := netip.ParseAddr(t); err == nil {
+			nets = append(nets, netip.PrefixFrom(a, a.BitLen()))
+		} else {
+			names = true
+		}
+	}
+	ok := func(ip string) bool {
+		a, err := netip.ParseAddr(ip)
+		if err != nil {
+			return false
+		}
+		a = a.Unmap()
+		if !allow.AllowsIP(a) {
+			return false
+		}
+		if names {
+			return true
+		}
+		for _, p := range nets {
+			if p.Contains(a) {
+				return true
+			}
+		}
+		return false
+	}
+	res.Services = slices.DeleteFunc(res.Services, func(s model.Service) bool { return !ok(s.IP) })
+	res.Findings = slices.DeleteFunc(res.Findings, func(f model.Finding) bool { return !ok(f.IP) })
+	res.Inventories = slices.DeleteFunc(res.Inventories, func(i *model.Inventory) bool { return i == nil || !ok(i.IP) })
+	res.Settled = slices.DeleteFunc(res.Settled, func(ip string) bool { return !ok(ip) })
 }
 
 // JobOptions turns a job into the options of scan.Collect.

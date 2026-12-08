@@ -129,7 +129,7 @@ func remote(r *http.Request) string {
 
 func (h *Hub) join(w http.ResponseWriter, r *http.Request) {
 	var in joinRequest
-	if !readBody(w, r, &in, 64<<10) {
+	if !readLoose(w, r, &in, 64<<10) {
 		return
 	}
 	v, key, err := h.Reg.Join(in.Secret, in.Name, cleanHello(in.Hello), remote(r))
@@ -187,7 +187,7 @@ func cleanHello(in Hello) Hello {
 
 func (h *Hub) poll(w http.ResponseWriter, r *http.Request, id string) {
 	var in Hello
-	if !readBody(w, r, &in, 64<<10) {
+	if !readLoose(w, r, &in, 64<<10) {
 		return
 	}
 	in = cleanHello(in)
@@ -235,7 +235,7 @@ type progressRequest struct {
 
 func (h *Hub) progress(w http.ResponseWriter, r *http.Request, id string) {
 	var in progressRequest
-	if !readBody(w, r, &in, 4<<10) {
+	if !readLoose(w, r, &in, 4<<10) {
 		return
 	}
 	writeJSON(w, map[string]bool{"stop": h.Work.Progress(id, in.Job, in.Progress)})
@@ -263,7 +263,6 @@ func (h *Hub) result(w http.ResponseWriter, r *http.Request, id string) {
 	}
 	var in resultRequest
 	dec := json.NewDecoder(body)
-	dec.DisallowUnknownFields()
 	if err := dec.Decode(&in); err != nil {
 		writeErr(w, http.StatusBadRequest, "could not read the result: "+err.Error())
 		return
@@ -485,9 +484,21 @@ func (h *Hub) remove(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, v)
 }
 
+// readBody reads an admin request: a field the server doesn't know is an
+// error. Scanners' requests use readLoose, so a scanner of a newer version
+// can still talk to this server.
 func readBody(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeErr(w, http.StatusBadRequest, "could not read the request: "+err.Error())
+		return false
+	}
+	return true
+}
+
+func readLoose(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	if err := dec.Decode(v); err != nil {
 		writeErr(w, http.StatusBadRequest, "could not read the request: "+err.Error())
 		return false

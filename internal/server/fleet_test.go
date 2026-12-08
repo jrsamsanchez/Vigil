@@ -17,6 +17,7 @@ import (
 	"github.com/jrsamsanchez/vigil/internal/fleet"
 	"github.com/jrsamsanchez/vigil/internal/model"
 	"github.com/jrsamsanchez/vigil/internal/scan"
+	"github.com/jrsamsanchez/vigil/internal/scope"
 	"github.com/jrsamsanchez/vigil/internal/store"
 )
 
@@ -243,5 +244,24 @@ func TestJoinRefusesAnotherServerKey(t *testing.T) {
 	_, err := fleet.Join(context.Background(), tok, "", t.TempDir(), fleet.ThisHello("test", 1))
 	if err == nil || !strings.Contains(err.Error(), "not the one") {
 		t.Fatalf("joined a server with another key: %v", err)
+	}
+}
+
+func TestKeepPartDropsOtherAddresses(t *testing.T) {
+	allow, _ := scope.New([]string{"10.0.0.0/16"}, []string{"example.com"})
+	res := &model.ScanResult{
+		Services: []model.Service{{IP: "10.0.5.1", Port: 22}, {IP: "10.0.6.1", Port: 22}, {IP: "192.0.2.1", Port: 22}},
+		Findings: []model.Finding{{IP: "10.0.5.1"}, {IP: "10.0.6.1"}},
+		Settled:  []string{"10.0.5.1", "10.0.6.1"},
+	}
+	keepPart(res, []string{"10.0.5.0/24"}, allow)
+	if len(res.Services) != 1 || len(res.Findings) != 1 || len(res.Settled) != 1 || res.Services[0].IP != "10.0.5.1" {
+		t.Fatalf("got %+v", res)
+	}
+	// With a host name in the part, anything in the scope is kept.
+	res = &model.ScanResult{Services: []model.Service{{IP: "10.0.6.1"}, {IP: "192.0.2.1"}}}
+	keepPart(res, []string{"10.0.5.1", "example.com"}, allow)
+	if len(res.Services) != 1 || res.Services[0].IP != "10.0.6.1" {
+		t.Fatalf("with a name: %+v", res.Services)
 	}
 }
