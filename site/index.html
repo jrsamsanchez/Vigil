@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Vigil: open-source vulnerability scanner and manager</title>
+<meta name="description" content="Vigil is a free, open-source vulnerability scanner and manager: one binary for Linux, Windows and macOS that finds open ports, the software behind them and its known CVEs, ranked so the ones attackers use come first.">
+<meta name="theme-color" content="#F6F7FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070A12" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jrsamsanchez.github.io/vigil/">
+<link rel="canonical" href="https://jrsamsanchez.github.io/vigil/">
+<meta property="og:title" content="Vigil: know what to patch first">
+<meta property="og:description" content="A free, open-source vulnerability scanner and manager for Linux, Windows and macOS: one binary, safe checks, findings ranked by real-world exploitation.">
+<meta property="og:image" content="https://jrsamsanchez.github.io/vigil/assets/og.png">
+<meta property="og:site_name" content="Vigil">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vigil, a free open-source vulnerability scanner and manager.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Samuel Sanchez Jr.">
+<link rel="alternate" type="text/markdown" href="llms.txt" title="Vigil summary for AI assistants">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://jrsamsanchez.github.io/vigil/#website",
+      "url": "https://jrsamsanchez.github.io/vigil/",
+      "name": "Vigil",
+      "description": "Free, open-source vulnerability scanner and manager for Linux, Windows and macOS."
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://jrsamsanchez.github.io/vigil/#software",
+      "name": "Vigil",
+      "url": "https://jrsamsanchez.github.io/vigil/",
+      "description": "A free, open-source vulnerability scanner and manager: one binary that finds open ports, identifies the software behind them, matches it to known CVEs and ranks findings by real-world exploitation (CISA KEV and EPSS), with signed-in scans over SSH and WinRM and a built-in web interface.",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Linux, Windows, macOS",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "keywords": "vulnerability scanner, vulnerability management, open source, OpenVAS alternative, CVE, NVD, CISA KEV, EPSS, credentialed scan",
+      "sameAs": ["https://github.com/jrsamsanchez/vigil"],
+      "image": "https://jrsamsanchez.github.io/vigil/assets/og.png",
+      "author": {
+        "@type": "Person",
+        "name": "Samuel Sanchez Jr.",
+        "sameAs": ["https://www.linkedin.com/in/samuel-sanchez-ab2ab3124", "https://github.com/jrsamsanchez"]
+      }
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://jrsamsanchez.github.io/vigil/#source",
+      "name": "Vigil source code",
+      "codeRepository": "https://github.com/jrsamsanchez/vigil",
+      "programmingLanguage": "Go",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "targetProduct": { "@id": "https://jrsamsanchez.github.io/vigil/#software" }
+    }
+  ]
+}
+</script>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<!-- Icons: Lucide (https://lucide.dev), ISC License. -->
+<symbol id="logo-mark" viewBox="0 0 32 32"><path fill="currentColor" d="M3 5.2A1.2 1.2 0 0 1 4.2 4H9.6a1.6 1.6 0 0 1 1.5 1.05L18.6 25.6 16.4 30H14.9a1.6 1.6 0 0 1-1.5-1.05Z"/><path style="fill:var(--brand-signal)" d="M29 5.2A1.2 1.2 0 0 0 27.8 4H22.4a1.6 1.6 0 0 0-1.5 1.05L15.2 20.6 18.6 25.6Z"/><circle cx="16" cy="9" r="3" style="fill:var(--brand-cyan)"/></symbol>
+<symbol id="logo-lockup" viewBox="0 2 84 28"><g transform="translate(0 0)"><path fill="currentColor" d="M3 5.2A1.2 1.2 0 0 1 4.2 4H9.6a1.6 1.6 0 0 1 1.5 1.05L18.6 25.6 16.4 30H14.9a1.6 1.6 0 0 1-1.5-1.05Z"/><path style="fill:var(--brand-signal)" d="M29 5.2A1.2 1.2 0 0 0 27.8 4H22.4a1.6 1.6 0 0 0-1.5 1.05L15.2 20.6 18.6 25.6Z"/><circle cx="16" cy="9" r="3" style="fill:var(--brand-cyan)"/></g><text x="37" y="24.5" fill="currentColor" style="font: 650 22px/1 var(--font-sans); letter-spacing: -0.02em">Vigil</text></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-crosshair" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M22 12h-4"/><path d="M6 12H2"/><path d="M12 6V2"/><path d="M12 22v-4"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+<symbol id="i-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19.07 4.93A10 10 0 0 0 6.99 3.34"/><path d="M4 6h.01"/><path d="M2.29 9.62A10 10 0 1 0 21.31 8.35"/><path d="M16.24 7.76A6 6 0 1 0 8.23 16.67"/><path d="M12 18h.01"/><path d="M17.99 11.66A6 6 0 0 1 15.77 16.67"/><circle cx="12" cy="12" r="2"/><path d="m13.41 10.59 5.66-5.66"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+<symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-flask" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+<symbol id="i-shield-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+<symbol id="i-network" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+<symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+<symbol id="i-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 9 5.15"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></symbol>
+<symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+<symbol id="i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+<symbol id="i-linkedin" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></symbol>
+<symbol id="i-layout" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" data-nav>
+  <div class="wrap nav__in">
+    <a class="nav__brand" href="./" aria-label="Vigil home"><svg viewBox="0 2 84 28" width="72" height="24" aria-hidden="true"><use href="#logo-lockup"/></svg></a>
+    <nav class="nav__links" aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#ranking">Ranking</a>
+      <a class="nav__opt" href="#security">Safety</a>
+      <a class="nav__opt" href="#signalith">Signalith</a>
+      <a class="nav__opt" href="#soon">Coming soon</a>
+      <a href="#start">Get started</a>
+      <a href="https://github.com/jrsamsanchez/vigil/tree/main/docs">Docs</a>
+    </nav>
+    <div class="nav__end">
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between light and dark theme" title="Switch theme"><svg class="icon when-light" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon when-dark" aria-hidden="true"><use href="#i-sun"/></svg></button>
+      <a class="btn btn--ghost btn--sm nav__gh nav__sponsor" href="https://github.com/sponsors/jrsamsanchez"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>Sponsor</a>
+      <a class="btn btn--ghost btn--sm nav__gh" href="https://github.com/jrsamsanchez/vigil"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>GitHub</a>
+      <button class="icon-btn nav__menu" type="button" data-menu aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+  <nav class="nav__mobile" id="mobile-nav" aria-label="Menu" hidden>
+    <a href="#features">Features</a>
+    <a href="#ranking">Ranking</a>
+    <a href="#security">Safety</a>
+    <a href="#signalith">Signalith</a>
+    <a href="#soon">Coming soon</a>
+    <a href="#start">Get started</a>
+    <a href="https://github.com/jrsamsanchez/vigil/tree/main/docs">Docs</a>
+    <a href="https://github.com/jrsamsanchez/vigil">GitHub</a>
+    <a href="https://github.com/sponsors/jrsamsanchez">Sponsor</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- Hero: always midnight, like the app's sign-in page -->
+<section class="hero">
+  <div class="wrap hero__in">
+    <div class="hero__copy">
+      <p class="eyebrow"><span class="dot"></span>Free and open source · Apache 2.0</p>
+      <h1 class="hero__title">Know what to<br><em>patch first.</em></h1>
+      <p class="hero__lede">Vigil is a free, open-source vulnerability scanner and manager. It finds the hosts and services on networks you are allowed to scan, names the software behind each port, matches it to known CVEs and ranks everything so the few findings attackers actually use come first. One program, safe checks only, on your own servers.</p>
+      <div class="hero__cta">
+        <a class="btn btn--primary btn--lg" href="#start">Get started<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <a class="btn btn--glass btn--lg" href="https://github.com/jrsamsanchez/vigil"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>View on GitHub</a>
+      </div>
+      <ul class="hero__facts">
+        <li>Linux, Windows and macOS</li>
+        <li>One binary, nothing to sync first</li>
+        <li>Works with <a href="#signalith">Signalith</a></li>
+        <li><a href="#built">Written with Claude Code</a></li>
+      </ul>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <svg class="stage__rings" viewBox="0 0 620 620"><defs><radialGradient id="rf" cx="310" cy="310" r="310" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="#9EA0FF" stop-opacity=".30"/><stop offset=".7" stop-color="#8E90FF" stop-opacity=".10"/><stop offset="1" stop-color="#8E90FF" stop-opacity="0"/></radialGradient><linearGradient id="sw" gradientUnits="userSpaceOnUse" x1="347.0" y1="0" x2="457.6" y2="0"><stop offset="0" stop-color="#3DD6F0" stop-opacity="0"/><stop offset="1" stop-color="#3DD6F0" stop-opacity=".7"/></linearGradient></defs><circle cx="310" cy="310" r="118" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="178" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="238" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="298" fill="none" stroke="url(#rf)"/><g class="stage__sweep"><path d="M347.0 135.9A178 178 0 0 1 457.6 210.5" fill="none" stroke="url(#sw)" stroke-width="1.5" stroke-linecap="round"/><circle cx="457.6" cy="210.5" r="9" fill="#3DD6F0" fill-opacity=".12"/><circle cx="457.6" cy="210.5" r="3" fill="#3DD6F0"/></g></svg>
+      <div class="stage__mark stage__mark--v"><svg viewBox="0 0 32 34">
+        <defs>
+          <linearGradient id="hm-ink" x1="0" y1="4" x2="0" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F4F5FA"/><stop offset="1" stop-color="#C9CDE0"/></linearGradient>
+          <linearGradient id="hm-sig" x1="0" y1="4" x2="0" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8E90FF"/><stop offset="1" stop-color="#5457E6"/></linearGradient>
+          <filter id="hm-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter>
+        </defs>
+        <circle cx="16" cy="9" r="4.2" fill="#3DD6F0" filter="url(#hm-glow)" opacity=".85"/>
+        <path fill="url(#hm-ink)" d="M3 5.2A1.2 1.2 0 0 1 4.2 4H9.6a1.6 1.6 0 0 1 1.5 1.05L18.6 25.6 16.4 30H14.9a1.6 1.6 0 0 1-1.5-1.05Z"/>
+        <path fill="url(#hm-sig)" d="M29 5.2A1.2 1.2 0 0 0 27.8 4H22.4a1.6 1.6 0 0 0-1.5 1.05L15.2 20.6 18.6 25.6Z"/>
+        <circle cx="16" cy="9" r="3" fill="#3DD6F0"/>
+      </svg></div>
+      <div class="stage__beam"></div>
+      <div class="stage__floor" data-floor></div>
+      <div class="stage__tether"></div>
+      <div class="stage__card">
+        <div class="row"><span class="sev">Critical</span><span class="status">Known exploited</span><span class="spacer"></span><span>risk 99</span></div>
+        <b>Path traversal in Apache HTTP Server 2.4.49</b>
+        <div class="chips"><span class="chip">web01:80</span><span class="chip">CVE-2021-42013</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product tour -->
+  <div class="wrap tour" id="tour">
+    <div class="tour__tabs" role="tablist" aria-label="Vigil pages">
+      <button role="tab" id="t-findings" aria-controls="p-tour" aria-selected="true" data-shot="findings" data-cap="Findings ranked by risk: known exploited first, then likely exploited, then by CVSS, each with how to fix it, the evidence Vigil saw and how sure it is.">Findings</button>
+      <button role="tab" id="t-hosts" aria-controls="p-tour" aria-selected="false" tabindex="-1" data-shot="hosts" data-cap="Every host a scan found, worst first, with its open ports, open findings and highest risk. Open a host to see its services.">Hosts</button>
+      <button role="tab" id="t-scans" aria-controls="p-tour" aria-selected="false" tabindex="-1" data-shot="scans" data-cap="Start a scan from the browser, gentle for fragile devices or passive to only listen, signed in with a saved login or not, and follow its progress live.">Scans</button>
+      <button role="tab" id="t-scope" aria-controls="p-tour" aria-selected="false" tabindex="-1" data-shot="scope" data-cap="The scope lists the networks and domains you are allowed to scan. Anything outside it is refused before a single packet is sent.">Scope</button>
+      <button role="tab" id="t-logins" aria-controls="p-tour" aria-selected="false" tabindex="-1" data-shot="logins" data-cap="Saved SSH and WinRM logins, encrypted on the server, for scans that read installed packages and updates without an agent.">Logins</button>
+      <button role="tab" id="t-status" aria-controls="p-tour" aria-selected="false" tabindex="-1" data-shot="status" data-cap="A local vulnerability database: NVD, CISA KEV, EPSS, distribution advisories and Microsoft's updates, kept up to date on your server.">Vulnerability data</button>
+      <button role="tab" id="t-signin" aria-controls="p-tour" aria-selected="false" tabindex="-1" data-shot="signin" data-cap="HTTPS from the first start and no default password: the first sign-in uses a generated password that you then replace.">Sign in</button>
+    </div>
+    <figure class="frame" id="p-tour" role="tabpanel" aria-labelledby="t-findings">
+      <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>https://vigil.corp.example:8443</span></div>
+      <img class="frame__img" src="assets/shots/findings.webp" srcset="assets/shots/findings-720.webp 720w, assets/shots/findings.webp 1440w" sizes="(max-width: 1200px) 100vw, 1140px" width="1440" height="900" alt="The Vigil Findings page: findings ranked by risk, known exploited first, with the inspector open on a critical Apache HTTP Server CVE." data-tour-img>
+      <figcaption data-tour-cap>Findings ranked by risk: known exploited first, then likely exploited, then by CVSS, each with how to fix it, the evidence Vigil saw and how sure it is.</figcaption>
+    </figure>
+    <p class="tour__note">Screenshots of Vigil's own web interface, with sample data on documentation address ranges.</p>
+  </div>
+</section>
+
+<!-- Strip of facts -->
+<section class="facts" aria-label="At a glance">
+  <div class="wrap facts__in">
+    <div><b>1</b><span>program: scanner, web interface and database in one binary</span></div>
+    <div><b>KEV + EPSS</b><span>rank findings by real-world exploitation, not CVSS alone</span></div>
+    <div><b>0</b><span>agents to install: signed-in scans use SSH and WinRM</span></div>
+    <div><b>$0</b><span>license cost, Apache 2.0</span></div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section" id="features">
+  <div class="wrap">
+    <div class="section__head">
+      <p class="kicker">What it does</p>
+      <h2>From open ports to fixed systems.</h2>
+      <p class="section__lede">Vigil does what a network vulnerability scanner should, then keeps track of what you fixed. It is quick to set up, careful with the networks it scans and plain about what it knows.</p>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-radar"/></svg></span>
+        <h3>Finds what is listening</h3>
+        <p>TCP connect scans of about 90 common ports, or the ports you list, with no packet capture driver or administrator rights. Each service is named from its banner and TLS certificate, in the CPE form the NVD uses.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-gauge"/></svg></span>
+        <h3>Ranked by real-world risk</h3>
+        <p>CVEs in CISA's Known Exploited Vulnerabilities catalog come first, then those FIRST's EPSS rates 10% or more likely to be exploited, then the rest by CVSS. Every finding gets a risk score from 0 to 100.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span>
+        <h3>Signed-in scans, no agent</h3>
+        <p>With a saved login, Vigil signs in over SSH (Linux, macOS) or WinRM over HTTPS (Windows), runs a fixed list of read-only commands and matches installed packages and updates to the vendors' own advisories.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-database"/></svg></span>
+        <h3>A local vulnerability database</h3>
+        <p>NVD, CISA KEV, EPSS, OSV advisories for Debian, Ubuntu, Red Hat, AlmaLinux, Rocky Linux and Alpine, and Microsoft's security updates, kept in the data folder and updated daily, so scans match offline.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></span>
+        <h3>Findings tracked across scans</h3>
+        <p>A finding is marked fixed only when a later scan looked for it the same way and did not find it, and reopened if it comes back. Mark one accepted or a false positive, with a note saying why.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></span>
+        <h3>Honest about what it knows</h3>
+        <p>Every finding says how sure it is: confirmed by a safe check, matched by version, matched by package, or <b>version only</b> when a Linux distribution may have fixed it without changing the version.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-shield-alert"/></svg></span>
+        <h3>Safe checks for common weaknesses</h3>
+        <p>Telnet and plain FTP exposed, expired certificates and old TLS, the Docker API without TLS, Redis without a password and HTTP TRACE turned on. Checks never change anything, guess passwords or exploit anything.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-layout"/></svg></span>
+        <h3>A web interface built in</h3>
+        <p>Findings, hosts, scans with live progress, the scope, saved logins and data sources, in light and dark, inside the same binary. It looks and works like Signalith's, so moving between the two feels natural.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></span>
+        <h3>A command line for scripts</h3>
+        <p><code>vigil scan</code> prints a ranked table or JSON, so a scan fits in a cron job, a pipeline or a quick check from a laptop, with the same scope rules as the web interface.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Ranking demo -->
+<section class="section section--alt" id="ranking">
+  <div class="wrap split">
+    <div class="split__copy">
+      <p class="kicker">Ranked by risk</p>
+      <h2>Fix the few that matter, not the long list.</h2>
+      <p class="section__lede">Most scanners sort by CVSS, so hundreds of "high" findings look the same. Vigil asks a better question first: is anyone actually exploiting this? Then it tells you how sure it is.</p>
+      <ul class="ticks">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><b>Known exploited</b> CVEs from CISA's KEV catalog, with known ransomware use and the CISA due date.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><b>Likely exploited</b> when FIRST's EPSS gives it a 10% or higher chance in the next 30 days.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>The same order as Signalith's own vulnerability pages, from the same matching code.</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>KEV and EPSS are downloaded whole, so nothing about your network is sent.</span></li>
+      </ul>
+    </div>
+    <div class="demo" role="figure" aria-label="Example: the ranked output of a scan">
+      <div class="demo__ask"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>vigil scan --scope scope.yaml 192.0.2.0/24</span></div>
+      <pre class="demo__code demo__code--out"><code><span class="k">RISK  HOST:PORT        FINDING</span>
+<span class="r">92.5</span>  192.0.2.20:80    CVE-2021-41773 in Apache HTTP Server 2.4.49
+      <span class="r">known exploited (ransomware)</span>     <span class="k">confidence</span> <span class="v">version</span>
+<span class="o">64.3</span>  192.0.2.31:22    CVE-2024-6387 in OpenSSH 9.6p1
+      <span class="o">likely exploited (EPSS 37%)</span>     <span class="k">confidence</span> <span class="v">version</span>
+<span class="c">30.0</span>  192.0.2.45:6379  Redis server without a password
+      <span class="k">-</span>                               <span class="k">confidence</span> <span class="v">confirmed</span></code></pre>
+      <ol class="ladder">
+        <li><b>70 to 100</b><span>Known exploited (CISA KEV)</span></li>
+        <li><b>40 to 70</b><span>Likely exploited (EPSS 10% or more)</span></li>
+        <li><b>0 to 40</b><span>Everything else, ordered by CVSS</span></li>
+        <li><b>version only</b><span>loses a fifth of its score, since the distribution may have fixed it</span></li>
+      </ol>
+      <p class="demo__note">An illustration from the README, not a real network.</p>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="section__head">
+      <p class="kicker">How it works</p>
+      <h2>One program, open data you can check.</h2>
+      <p class="section__lede">Vigil is a single Go program with the web interface built in and its state kept in plain JSON files. It ranks with public data that anyone can read, so there is nothing proprietary to license or trust blindly.</p>
+    </div>
+    <div class="flow">
+      <div class="flow__col">
+        <div class="node"><b>Your networks</b><span>Addresses, ranges and host names inside the scope you set</span></div>
+        <div class="node"><b>Saved logins (optional)</b><span>SSH for Linux and macOS, WinRM over HTTPS for Windows, read-only commands only</span></div>
+      </div>
+      <div class="flow__arrow" aria-hidden="true"><span>TCP</span></div>
+      <div class="node node--core">
+        <svg class="node__mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo-mark"/></svg>
+        <b>Vigil</b>
+        <span>Scope check · port discovery · fingerprints · safe checks · CVE and package matching · ranking · tracking · web interface, API and command line</span>
+      </div>
+      <div class="flow__arrow" aria-hidden="true"><span>HTTPS</span></div>
+      <div class="flow__col">
+        <div class="node"><b>You and your team</b><span>Any browser, over HTTPS, or JSON from the command line</span></div>
+        <div class="node"><b>Signalith (optional)</b><span>Results sent to its HEC intake in its Vulnerabilities fields</span></div>
+      </div>
+    </div>
+    <ul class="built built--5">
+      <li><b>NVD</b><span>CVEs and affected versions</span></li>
+      <li><b>CISA KEV</b><span>known exploited</span></li>
+      <li><b>FIRST EPSS</b><span>chance of exploitation</span></li>
+      <li><b>OSV.dev</b><span>Linux distribution advisories</span></li>
+      <li><b>Microsoft</b><span>Windows security updates</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- Safety and security -->
+<section class="section section--alt" id="security">
+  <div class="wrap">
+  <div class="split split--rev">
+    <div class="split__copy">
+      <p class="kicker">Safe by design</p>
+      <h2>Careful with your networks, locked down by default.</h2>
+      <p class="section__lede">A scanner touches everything on a network, so it has to be the most careful thing on it. Vigil refuses to scan what you did not list, never attacks what it finds, and keeps its own door shut.</p>
+    </div>
+    <figure class="frame frame--tilt">
+      <div class="frame__bar" aria-hidden="true"><i></i><i></i><i></i><span>Scan / Scope</span></div>
+      <img class="frame__img" src="assets/shots/scope-720.webp" srcset="assets/shots/scope-720.webp 720w, assets/shots/scope.webp 1440w" sizes="(max-width: 900px) 100vw, 600px" width="1440" height="900" loading="lazy" alt="The Vigil Scope page listing the networks and domains Vigil may scan.">
+    </figure>
+  </div>
+  <ul class="ticks ticks--cols">
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Scope first:</b> every target is checked against your scope before a single packet, and host names only count at addresses inside it.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Safe checks only:</b> nothing is exploited, no password is guessed and nothing on a target is changed.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Rate limited,</b> with a gentle mode for printers, cameras and industrial devices, and a passive mode that only reads what services announce.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Ranges are capped</b> at a /16 (or an IPv6 /112), so a typo cannot scan the internet.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>HTTPS from the first start</b> with a certificate Vigil makes itself, or your own.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>No default password:</b> the first one is generated and must be changed, and sign-ins are limited.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Logins encrypted at rest,</b> and their secrets never leave the process or reach a log.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Read-only commands</b> on signed-in hosts, written in the code: nothing you type reaches a command line.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-eye-off"/></svg><span><b>Private by default:</b> only product names are sent to the NVD, never addresses or host names, and there is no telemetry.</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span><b>Fuzz-tested parsers</b> for what comes back from the network, tested on Linux, Windows and macOS in CI.</span></li>
+  </ul>
+  </div>
+</section>
+
+<!-- Get started -->
+<section class="section" id="start">
+  <div class="wrap">
+    <div class="section__head">
+      <p class="kicker">Get started</p>
+      <h2>Your first scan in a few minutes.</h2>
+      <p class="section__lede">Vigil is built from source for now: all it needs is Go. Packages for Linux and Windows and a container image are on the roadmap.</p>
+    </div>
+    <div class="start">
+      <div class="start__tabs" role="tablist" aria-label="Install options">
+        <button role="tab" id="s-linux" aria-controls="sp-linux" aria-selected="true">Linux and macOS</button>
+        <button role="tab" id="s-windows" aria-controls="sp-windows" aria-selected="false" tabindex="-1">Windows</button>
+        <button role="tab" id="s-cli" aria-controls="sp-cli" aria-selected="false" tabindex="-1">Command line</button>
+      </div>
+
+      <div class="start__panel" role="tabpanel" id="sp-linux" aria-labelledby="s-linux">
+        <ol class="steps">
+          <li><p>Install <a href="https://go.dev/dl/">Go</a> (the version in <a href="https://github.com/jrsamsanchez/vigil/blob/main/go.mod"><code>go.mod</code></a> or newer) and <a href="https://git-scm.com/downloads">Git</a>, then build Vigil:</p>
+<div class="code"><pre><code>git clone https://github.com/jrsamsanchez/vigil.git
+cd vigil
+go build -o vigil ./cmd/vigil</code></pre><button class="copy" type="button" aria-label="Copy the build commands"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div></li>
+          <li><p>Start it. The first start makes a certificate and prints the admin password:</p>
+<div class="code"><pre><code>./vigil serve</code></pre><button class="copy" type="button" aria-label="Copy the start command"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div></li>
+          <li><p>Open <code>https://localhost:8443</code> and sign in as <code>vigiladmin</code> with that password (<code>./vigil initial-password</code> shows it again), then choose your own. The browser warns about the certificate until you trust it, because Vigil made it itself. <code>--listen :8443</code> lets other computers reach it.</p></li>
+          <li><p>On <b>Scope</b>, list the networks you are allowed to scan, then start a scan on <b>Scans</b>.</p></li>
+        </ol>
+      </div>
+
+      <div class="start__panel" role="tabpanel" id="sp-windows" aria-labelledby="s-windows" hidden>
+        <ol class="steps">
+          <li><p>Install <a href="https://go.dev/dl/">Go</a> and <a href="https://git-scm.com/downloads">Git for Windows</a>, then in PowerShell build Vigil. It needs no packet capture driver and no administrator rights:</p>
+<div class="code"><pre><code>git clone https://github.com/jrsamsanchez/vigil.git
+cd vigil
+go build -o vigil.exe ./cmd/vigil</code></pre><button class="copy" type="button" aria-label="Copy the Windows build commands"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div></li>
+          <li><p>Start it. The first start makes a certificate and prints the admin password:</p>
+<div class="code"><pre><code>.\vigil.exe serve</code></pre><button class="copy" type="button" aria-label="Copy the Windows start command"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div></li>
+          <li><p>Open <code>https://localhost:8443</code> and sign in as <code>vigiladmin</code> with that password (<code>.\vigil.exe initial-password</code> shows it again), then choose your own. List your networks on <b>Scope</b> and start a scan on <b>Scans</b>.</p></li>
+        </ol>
+      </div>
+
+      <div class="start__panel" role="tabpanel" id="sp-cli" aria-labelledby="s-cli" hidden>
+        <ol class="steps">
+          <li><p>List the networks and domains you are allowed to scan in a scope file (<a href="https://github.com/jrsamsanchez/vigil/blob/main/examples/scope.yaml">example</a>):</p>
+<div class="code"><pre><code>networks:
+  - 192.0.2.0/24
+domains:
+  - corp.example</code></pre><button class="copy" type="button" aria-label="Copy the example scope"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div></li>
+          <li><p>Scan. Add <code>--gentle</code> for fragile devices, <code>--passive</code> to only read what ports show, or <code>--format json</code> for scripts:</p>
+<div class="code"><pre><code>./vigil scan --scope scope.yaml 192.0.2.0/24</code></pre><button class="copy" type="button" aria-label="Copy the scan command"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div></li>
+          <li><p>A free <a href="https://nvd.nist.gov/developers/request-an-api-key">NVD API key</a> in <code>VIGIL_NVD_API_KEY</code> makes CVE lookups about ten times faster.</p></li>
+        </ol>
+      </div>
+      <p class="start__more"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Every option is in the <a href="https://github.com/jrsamsanchez/vigil#readme">README</a>, with <a href="https://github.com/jrsamsanchez/vigil/blob/main/docs/credentialed-scans.md">credentialed scans</a> and the <a href="https://github.com/jrsamsanchez/vigil/blob/main/docs/vulnerability-database.md">vulnerability database</a> in the docs. Only scan networks you own or have permission to scan.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Signalith -->
+<section class="section section--tight" id="signalith">
+  <div class="wrap">
+    <div class="learn-teaser learn-teaser--ticks">
+      <div>
+        <p class="kicker">Better together</p>
+        <h2>Works on its own. Works well with Signalith.</h2>
+        <p class="section__lede">Vigil is a standalone tool: it needs nothing else to run. If you also run <a href="https://signalith.io">Signalith</a>, the open-source SIEM from the same maintainer, Vigil can send every open port and finding to it, in the field names of Signalith's own Vulnerabilities data model, so its searches, dashboards and detections read Vigil's results too.</p>
+        <div class="hero__cta">
+          <a class="btn btn--primary btn--lg" href="https://github.com/jrsamsanchez/vigil/blob/main/docs/signalith.md">How to connect them<svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+          <a class="btn btn--ghost btn--lg" href="https://signalith.io">Visit signalith.io</a>
+        </div>
+      </div>
+      <ol>
+        <li>The same matching code, so both name the same CVEs</li>
+        <li>The same ranking: KEV, then EPSS, then CVSS</li>
+        <li>The same look, in light and dark</li>
+        <li>One binary each, Linux and Windows alike</li>
+        <li>HTTPS and no default passwords in both</li>
+        <li class="is-final">Signalith filing Vigil's results on its Vulnerabilities page (coming)</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- Coming soon -->
+<section class="section section--alt" id="soon">
+  <div class="wrap">
+    <div class="section__head">
+      <p class="kicker">Coming soon</p>
+      <h2>What is being built next.</h2>
+      <p class="section__lede">Vigil is built in the open and things ship when they are ready and tested, so there are no dates here. The <a href="https://github.com/jrsamsanchez/vigil/blob/main/docs/roadmap.md">roadmap</a> has the detail, and ideas are welcome as <a href="https://github.com/jrsamsanchez/vigil/issues">issues</a>.</p>
+    </div>
+    <div class="soon">
+      <article class="soon__item">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg></span>
+        <div><h3>Much more coverage</h3><p>Many more safe checks in a simple YAML format, more fingerprints, UDP discovery and advisories for macOS and Windows applications, to close the gap with OpenVAS.</p></div>
+      </article>
+      <article class="soon__item">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-network"/></svg></span>
+        <div><h3>Scheduling and scanners in every zone</h3><p>Scheduled scans, a small scanner inside each network zone reporting to one server, more than one user with roles, and passkeys.</p></div>
+      </article>
+      <article class="soon__item">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg></span>
+        <div><h3>Deeper Signalith support</h3><p>Signalith filing Vigil's results under Vulnerabilities, and Vigil as a scanner choice in Signalith next to Nmap and OpenVAS.</p></div>
+      </article>
+      <article class="soon__item">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-package"/></svg></span>
+        <div><h3>Releases and packages</h3><p>Signed release files with an SBOM and build provenance, packages for Linux and Windows, and a container image.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- How it is built -->
+<section class="section" id="built">
+  <div class="wrap">
+    <div class="section__head">
+      <p class="kicker">How it is built</p>
+      <h2>Written with AI, in the open.</h2>
+      <p class="section__lede">Nearly all of Vigil's code, tests and docs, and this website, were written by Claude Code, an AI coding tool, directed by one person. You should know that before you point it at your networks.</p>
+    </div>
+    <div class="grid">
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg></span>
+        <h3>Who does what</h3>
+        <p>Samuel Sanchez Jr. decides what gets built, sets the safety and security bar and is responsible for every change. Claude Code writes the code, tests and docs. It is a personal project, not a product of his employer or of Anthropic.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg></span>
+        <h3>How it is checked</h3>
+        <p>Every change is a public pull request that must pass tests on Linux, Windows and macOS, the race detector, fuzzing and govulncheck. Parsers for anything that comes back from the network are fuzz-tested.</p>
+      </article>
+      <article class="card">
+        <span class="card__icon"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg></span>
+        <h3>What is not checked yet</h3>
+        <p>Vigil is early software that has not been tried against many real networks yet. Reviews are done with AI, no second person approves changes, and there has been no outside security review. Run it next to the scanner you use today before you rely on it.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Closing call to action -->
+<section class="cta">
+  <div class="wrap cta__in">
+    <svg class="cta__mark" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo-mark"/></svg>
+    <h2>Your networks, your servers, your scanner.</h2>
+    <p>Vigil is free to use, change and share under the Apache License 2.0. Star it, try it, and open an issue with what you would like next. If it is useful to you, sponsoring it helps keep it going.</p>
+    <div class="hero__cta">
+      <a class="btn btn--primary btn--lg" href="https://github.com/jrsamsanchez/vigil"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg>Star on GitHub</a>
+      <a class="btn btn--glass btn--lg" href="https://github.com/jrsamsanchez/vigil/issues">Open an issue</a>
+      <a class="btn btn--glass btn--lg cta__sponsor" href="https://github.com/sponsors/jrsamsanchez"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>Sponsor</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <div class="foot__brand">
+      <svg viewBox="0 2 84 28" width="66" height="22" aria-hidden="true"><use href="#logo-lockup"/></svg>
+      <p>An open-source personal project by <a class="foot__me" href="https://www.linkedin.com/in/samuel-sanchez-ab2ab3124" rel="noopener me" title="Samuel Sanchez Jr. on LinkedIn">Samuel Sanchez Jr.<svg class="icon" aria-hidden="true"><use href="#i-linkedin"/></svg><span class="sr">on LinkedIn</span></a>, <a href="#built">written with AI</a></p>
+    </div>
+    <nav class="foot__links" aria-label="Footer">
+      <a href="https://github.com/jrsamsanchez/vigil#readme">Documentation</a>
+      <a href="https://github.com/jrsamsanchez/vigil/blob/main/docs/credentialed-scans.md">Credentialed scans</a>
+      <a href="https://github.com/jrsamsanchez/vigil/blob/main/docs/vulnerability-database.md">Vulnerability database</a>
+      <a href="https://github.com/jrsamsanchez/vigil/blob/main/docs/signalith.md">Vigil and Signalith</a>
+      <a href="https://github.com/jrsamsanchez/vigil/blob/main/docs/roadmap.md">Roadmap</a>
+      <a href="https://github.com/jrsamsanchez/vigil">GitHub</a>
+      <a href="https://github.com/jrsamsanchez/vigil/blob/main/SECURITY.md">Security policy</a>
+      <a href="https://signalith.io">Signalith</a>
+      <a href="https://github.com/sponsors/jrsamsanchez">Sponsor</a>
+      <a href="https://github.com/jrsamsanchez/vigil/blob/main/LICENSE">Apache License 2.0</a>
+    </nav>
+    <p class="foot__legal">Vigil is an independent project. It is not affiliated with, endorsed by or sponsored by Greenbone, CISA, FIRST, NIST or Microsoft. This product uses the NVD API but is not endorsed or certified by the NVD. OpenVAS is a trademark of Greenbone AG, named here only to compare. Fonts: Inter and JetBrains Mono (SIL Open Font License). Icons: Lucide (ISC). This website sets no cookies and counts no visits.</p>
+  </div>
+</footer>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>

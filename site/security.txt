@@ -1,0 +1,8 @@
+# How to report a security problem in Vigil (RFC 9116).
+# Please report privately, with GitHub's private vulnerability reporting.
+Contact: https://github.com/jrsamsanchez/vigil/security/advisories/new
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://jrsamsanchez.github.io/vigil/.well-known/security.txt
+Canonical: https://jrsamsanchez.github.io/vigil/security.txt
+Policy: https://github.com/jrsamsanchez/vigil/blob/main/SECURITY.md

@@ -142,6 +142,9 @@ go build -o vigil ./cmd/vigil
 go test ./...
 ```
 
+The project website is in [`site/`](site), plain HTML, CSS and JavaScript in the same
+style as Signalith's, published to GitHub Pages by the Website workflow.
+
 [CONTRIBUTING.md](CONTRIBUTING.md) has the tests, code style and how to send changes;
 [GOVERNANCE.md](GOVERNANCE.md) says who maintains the project, and
 [SECURITY.md](SECURITY.md) how to report a weakness privately.

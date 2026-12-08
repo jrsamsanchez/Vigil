@@ -1,0 +1,44 @@
+name: Website
+# Publishes site/ (the project website) to GitHub Pages, at
+# https://jrsamsanchez.github.io/vigil/ until a custom domain is set.
+# Pages must be set to deploy from GitHub Actions (Settings > Pages > Build and
+# deployment > Source). A custom domain is set there too, not with a CNAME
+# file; site/index.html, robots.txt, sitemap.xml and security.txt name the
+# address and change with it.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # site/.well-known/ (security.txt) must be published; an artifact step
+      # that drops hidden files would lose it.
+      - name: Check security.txt is in the website
+        run: test -s site/.well-known/security.txt
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+          include-hidden-files: true
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
