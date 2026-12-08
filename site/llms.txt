@@ -1,0 +1,28 @@
+# Vigil
+
+> Vigil is a free, open-source vulnerability scanner and manager for Linux, Windows and macOS, under the Apache License 2.0. It finds the hosts and services on networks you are authorized to scan, identifies the software on each port, matches versions to known vulnerabilities (CVEs) from the U.S. National Vulnerability Database, runs safe checks for common weaknesses, and ranks findings so the ones attackers actually use come first. It is a standalone tool that also works with Signalith, the open-source SIEM from the same maintainer.
+
+Key facts:
+
+- License: Apache License 2.0. No paid tier, no telemetry, no account needed.
+- Source: https://github.com/jrsamsanchez/vigil (one Go binary with the web interface built in; state kept in JSON files in a data folder).
+- Install: build from source with Go (`git clone https://github.com/jrsamsanchez/vigil.git`, `cd vigil`, `go build -o vigil ./cmd/vigil`), then `./vigil serve` and open https://localhost:8443, signing in as `vigiladmin` with the password the first start prints. There are no release packages yet.
+- Command line: `vigil scan --scope scope.yaml 192.0.2.0/24` prints a ranked table, or JSON with `--format json`.
+- Scope: every target must be inside a scope file or the Scope page (networks, plus domains whose names resolve inside those networks) before anything is sent; ranges are capped at a /16 or an IPv6 /112.
+- Discovery: TCP connect scans of about 90 common ports or a list you give, rate limited (`--rate`, `--gentle`), no packet capture driver or administrator rights. Services are identified from banners and TLS certificates and named in CPE form.
+- Safe checks: Telnet and plain FTP exposed, expired or old TLS, the Docker API without TLS, Redis without a password, HTTP TRACE. Checks never exploit anything, guess passwords or change anything; `--passive` skips the checks that send a request.
+- Ranking: CISA Known Exploited Vulnerabilities first (risk 70 to 100), then EPSS 10% or more (40 to 70), then CVSS (0 to 40). A `version_only` finding (a Linux distribution build that may carry a backported fix) loses a fifth of its score.
+- Credentialed scans: with a saved login, Vigil signs in over SSH (Linux, macOS) or WinRM over HTTPS (Windows), runs a fixed list of read-only commands, and matches installed packages and updates to OSV distribution advisories (Debian, Ubuntu, Red Hat, AlmaLinux, Rocky Linux, Alpine) and Microsoft security updates. No agent. Logins are encrypted at rest.
+- Vulnerability database: NVD, CISA KEV, EPSS, OSV and Microsoft data are kept in the data folder and updated daily, so scans match offline; mirrors can be used on networks without internet. Only product names are sent to the NVD, never addresses or host names.
+- Tracking: findings are fixed when a later scan looked for them again and did not find them, reopened if they come back, or marked accepted or false positive with a note.
+- Signalith: `--signalith URL` sends results to Signalith's HEC intake in the fields of its Vulnerabilities data model (sourcetype `vigil:scan`).
+- Status: early software, written with Claude Code and directed by Samuel Sanchez Jr.; it has not been tried against many real networks yet and has had no outside security review. OpenVAS runs far more tests today.
+
+Docs:
+
+- README: https://github.com/jrsamsanchez/vigil#readme
+- Credentialed scans: https://github.com/jrsamsanchez/vigil/blob/main/docs/credentialed-scans.md
+- Vulnerability database: https://github.com/jrsamsanchez/vigil/blob/main/docs/vulnerability-database.md
+- Vigil and Signalith: https://github.com/jrsamsanchez/vigil/blob/main/docs/signalith.md
+- Roadmap: https://github.com/jrsamsanchez/vigil/blob/main/docs/roadmap.md
+- Security policy: https://github.com/jrsamsanchez/vigil/blob/main/SECURITY.md
