@@ -126,6 +126,25 @@ func rpmSourceName(src string) string {
 	return s
 }
 
+// rpmVersion checks an EPOCHNUM:VERSION-RELEASE value and drops an epoch
+// of 0. It refuses anything else: a missing or non-numeric epoch, a
+// second colon, or an empty or "(none)" version.
+func rpmVersion(v string) (string, bool) {
+	epoch, rest, found := strings.Cut(v, ":")
+	if !found || epoch == "" || rest == "" || strings.Contains(rest, ":") || strings.HasPrefix(rest, "(none)") {
+		return "", false
+	}
+	for i := 0; i < len(epoch); i++ {
+		if epoch[i] < '0' || epoch[i] > '9' {
+			return "", false
+		}
+	}
+	if strings.TrimLeft(epoch, "0") == "" {
+		return rest, true
+	}
+	return v, true
+}
+
 // parseRPM reads rpm -qa --qf '%{NAME}\t%{SOURCERPM}\t%{EPOCHNUM}:%{VERSION}-%{RELEASE}\t%{ARCH}\n'.
 // An epoch of 0 is dropped, as Signalith and the advisories write
 // versions (2:8.7p1-38.el9, but 8.7p1-38.el9 with no epoch). The
@@ -142,8 +161,8 @@ func parseRPM(b []byte) []model.Package {
 		if name == "" || name == "gpg-pubkey" || ver == "" {
 			continue
 		}
-		ver = strings.TrimPrefix(ver, "0:")
-		if ver == "" || ver[0] == ':' || strings.HasPrefix(ver, "(none)") {
+		ver, ok := rpmVersion(ver)
+		if !ok {
 			continue
 		}
 		if arch == "(none)" {
