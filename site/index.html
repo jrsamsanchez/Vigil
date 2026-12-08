@@ -73,8 +73,8 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
 <!-- Icons: Lucide (https://lucide.dev), ISC License. -->
-<symbol id="logo-mark" viewBox="0 0 32 32"><path fill="currentColor" d="M3 5.2A1.2 1.2 0 0 1 4.2 4H9.6a1.6 1.6 0 0 1 1.5 1.05L18.6 25.6 16.4 30H14.9a1.6 1.6 0 0 1-1.5-1.05Z"/><path style="fill:var(--brand-signal)" d="M29 5.2A1.2 1.2 0 0 0 27.8 4H22.4a1.6 1.6 0 0 0-1.5 1.05L15.2 20.6 18.6 25.6Z"/><circle cx="16" cy="9" r="3" style="fill:var(--brand-cyan)"/></symbol>
-<symbol id="logo-lockup" viewBox="0 2 84 28"><g transform="translate(0 0)"><path fill="currentColor" d="M3 5.2A1.2 1.2 0 0 1 4.2 4H9.6a1.6 1.6 0 0 1 1.5 1.05L18.6 25.6 16.4 30H14.9a1.6 1.6 0 0 1-1.5-1.05Z"/><path style="fill:var(--brand-signal)" d="M29 5.2A1.2 1.2 0 0 0 27.8 4H22.4a1.6 1.6 0 0 0-1.5 1.05L15.2 20.6 18.6 25.6Z"/><circle cx="16" cy="9" r="3" style="fill:var(--brand-cyan)"/></g><text x="37" y="24.5" fill="currentColor" style="font: 650 22px/1 var(--font-sans); letter-spacing: -0.02em">Vigil</text></symbol>
+<symbol id="logo-mark" viewBox="0 0 32 32"><path fill-rule="evenodd" style="fill:var(--brand-signal)" d="M1.5 14C6.3 7 11.3 4.4 16 4.4S25.7 7 30.5 14L16 29.5ZM6.2 14.3C9.4 10.4 12.6 9 16 9s6.6 1.4 9.8 5.3L16 24.6Z"/><circle cx="16" cy="14.6" r="3.6" style="fill:var(--brand-cyan)"/></symbol>
+<symbol id="logo-lockup" viewBox="0 2 84 28"><g><path fill-rule="evenodd" style="fill:var(--brand-signal)" d="M1.5 14C6.3 7 11.3 4.4 16 4.4S25.7 7 30.5 14L16 29.5ZM6.2 14.3C9.4 10.4 12.6 9 16 9s6.6 1.4 9.8 5.3L16 24.6Z"/><circle cx="16" cy="14.6" r="3.6" style="fill:var(--brand-cyan)"/></g><text x="37" y="24.5" fill="currentColor" style="font: 650 22px/1 var(--font-sans); letter-spacing: -0.02em">Vigil</text></symbol>
 <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
 <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
 <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
@@ -170,17 +170,18 @@
     </div>
 
     <div class="stage" aria-hidden="true">
-      <svg class="stage__rings" viewBox="0 0 620 620"><defs><radialGradient id="rf" cx="310" cy="310" r="310" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="#9EA0FF" stop-opacity=".30"/><stop offset=".7" stop-color="#8E90FF" stop-opacity=".10"/><stop offset="1" stop-color="#8E90FF" stop-opacity="0"/></radialGradient><linearGradient id="sw" gradientUnits="userSpaceOnUse" x1="347.0" y1="0" x2="457.6" y2="0"><stop offset="0" stop-color="#3DD6F0" stop-opacity="0"/><stop offset="1" stop-color="#3DD6F0" stop-opacity=".7"/></linearGradient></defs><circle cx="310" cy="310" r="118" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="178" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="238" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="298" fill="none" stroke="url(#rf)"/><g class="stage__sweep"><path d="M347.0 135.9A178 178 0 0 1 457.6 210.5" fill="none" stroke="url(#sw)" stroke-width="1.5" stroke-linecap="round"/><circle cx="457.6" cy="210.5" r="9" fill="#3DD6F0" fill-opacity=".12"/><circle cx="457.6" cy="210.5" r="3" fill="#3DD6F0"/></g></svg>
-      <div class="stage__mark stage__mark--v"><svg viewBox="0 0 32 34">
+      <svg class="stage__rings" viewBox="0 0 620 620"><defs><radialGradient id="rf" cx="310" cy="310" r="310" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="#5EEAD4" stop-opacity=".30"/><stop offset=".7" stop-color="#2DD4BF" stop-opacity=".10"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/></radialGradient><linearGradient id="sw" gradientUnits="userSpaceOnUse" x1="347.0" y1="0" x2="457.6" y2="0"><stop offset="0" stop-color="#2DD4BF" stop-opacity="0"/><stop offset="1" stop-color="#2DD4BF" stop-opacity=".7"/></linearGradient></defs><circle cx="310" cy="310" r="118" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="178" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="238" fill="none" stroke="url(#rf)"/><circle cx="310" cy="310" r="298" fill="none" stroke="url(#rf)"/><g class="stage__sweep"><path d="M347.0 135.9A178 178 0 0 1 457.6 210.5" fill="none" stroke="url(#sw)" stroke-width="1.5" stroke-linecap="round"/><circle cx="457.6" cy="210.5" r="9" fill="#2DD4BF" fill-opacity=".12"/><circle cx="457.6" cy="210.5" r="3" fill="#2DD4BF"/></g></svg>
+      <div class="stage__mark stage__mark--v"><svg viewBox="0 0 32 32">
         <defs>
-          <linearGradient id="hm-ink" x1="0" y1="4" x2="0" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F4F5FA"/><stop offset="1" stop-color="#C9CDE0"/></linearGradient>
-          <linearGradient id="hm-sig" x1="0" y1="4" x2="0" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8E90FF"/><stop offset="1" stop-color="#5457E6"/></linearGradient>
-          <filter id="hm-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.2"/></filter>
+          <linearGradient id="hm-teal" x1="0" y1="4" x2="0" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#99F6E4"/><stop offset=".5" stop-color="#2DD4BF"/><stop offset="1" stop-color="#0F766E"/></linearGradient>
+          <filter id="hm-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.4"/></filter>
+          <filter id="hm-glow2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>
         </defs>
-        <circle cx="16" cy="9" r="4.2" fill="#3DD6F0" filter="url(#hm-glow)" opacity=".85"/>
-        <path fill="url(#hm-ink)" d="M3 5.2A1.2 1.2 0 0 1 4.2 4H9.6a1.6 1.6 0 0 1 1.5 1.05L18.6 25.6 16.4 30H14.9a1.6 1.6 0 0 1-1.5-1.05Z"/>
-        <path fill="url(#hm-sig)" d="M29 5.2A1.2 1.2 0 0 0 27.8 4H22.4a1.6 1.6 0 0 0-1.5 1.05L15.2 20.6 18.6 25.6Z"/>
-        <circle cx="16" cy="9" r="3" fill="#3DD6F0"/>
+        <path fill-rule="evenodd" fill="#2DD4BF" d="M1.5 14C6.3 7 11.3 4.4 16 4.4S25.7 7 30.5 14L16 29.5ZM6.2 14.3C9.4 10.4 12.6 9 16 9s6.6 1.4 9.8 5.3L16 24.6Z" filter="url(#hm-glow2)" opacity=".45"/>
+        <path fill-rule="evenodd" fill="url(#hm-teal)" d="M1.5 14C6.3 7 11.3 4.4 16 4.4S25.7 7 30.5 14L16 29.5ZM6.2 14.3C9.4 10.4 12.6 9 16 9s6.6 1.4 9.8 5.3L16 24.6Z"/>
+        <circle cx="16" cy="14.6" r="5" fill="#FBBF24" filter="url(#hm-glow)" opacity=".9"/>
+        <circle cx="16" cy="14.6" r="3.6" fill="#FBBF24"/>
+        <circle cx="16" cy="14.6" r="1.3" fill="#070A12"/>
       </svg></div>
       <div class="stage__beam"></div>
       <div class="stage__floor" data-floor></div>

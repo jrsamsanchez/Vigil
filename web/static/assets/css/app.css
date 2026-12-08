@@ -7,9 +7,13 @@
    (github.com/jrsamsanchez/Signalith, web/static/assets/css/app.css,
    Apache-2.0), kept the same so that Vigil and Signalith look and behave
    alike: the same tokens, sidebar, topbar, cards, tables, severity badges,
-   findings queue and inspector, and light and dark themes. When Signalith's
-   design system changes, copy its sections 1 to 18 here again. Section 19
-   holds Vigil's own pages.
+   findings queue and inspector, and light and dark themes. Only the colours
+   are Vigil's own: teal where Signalith uses indigo, and amber, the watch
+   light, where Signalith uses cyan, so the two feel the same but look
+   different. When Signalith's design system changes, copy its sections 1 to
+   18 here again and swap the same colours (indigo #5457E6/#8E90FF to teal
+   #0F766E/#2DD4BF, cyan #3DD6F0 to amber #FBBF24). Section 19 holds Vigil's
+   own pages.
 
    Fonts: Inter and JetBrains Mono (SIL OFL 1.1), icons: Lucide (ISC); see
    assets/licenses.
@@ -91,17 +95,17 @@
   --text-on-accent: #FFFFFF;
 
   /* one accent: indigo. Text/icons use --accent, fills use --accent-fill */
-  --accent:        light-dark(#4F46E5, #8E90FF);
-  --accent-fill:   #5457E6;
-  --accent-fill-hover: light-dark(#4548D6, #5B5EF0);
-  --accent-soft:   light-dark(rgba(84, 87, 230, .07), rgba(124, 126, 255, .11));
-  --accent-soft-2: light-dark(rgba(84, 87, 230, .13), rgba(124, 126, 255, .19));
-  --accent-ring:   light-dark(rgba(84, 87, 230, .30), rgba(124, 126, 255, .45));
+  --accent:        light-dark(#0F766E, #2DD4BF);
+  --accent-fill:   #0F766E;
+  --accent-fill-hover: light-dark(#115E59, #14B8A6);
+  --accent-soft:   light-dark(rgba(20, 184, 166, .07), rgba(45, 212, 191, .11));
+  --accent-soft-2: light-dark(rgba(20, 184, 166, .13), rgba(45, 212, 191, .19));
+  --accent-ring:   light-dark(rgba(20, 184, 166, .30), rgba(45, 212, 191, .45));
 
   /* brand (logo + sign-in only) */
   --brand-ink:     currentColor;
-  --brand-signal:  light-dark(#5457E6, #8E90FF);
-  --brand-cyan:    light-dark(#0AA6C8, #3DD6F0);
+  --brand-signal:  light-dark(#0F766E, #2DD4BF);
+  --brand-cyan:    light-dark(#D97706, #FBBF24);
 
   /* feedback */
   --success: light-dark(#0E7A46, #43D396);  --success-soft: light-dark(#E6F5EC, rgba(67, 211, 150, .12));
@@ -128,7 +132,7 @@
   --spark:       light-dark(#9AA1B4, #5F6882);
 
   /* query syntax: every token >= 3:1, words >= 4.5:1 */
-  --code-cmd:  light-dark(#4F46E5, #A2A4FF);
+  --code-cmd:  light-dark(#0F766E, #5EEAD4);
   --code-fn:   light-dark(#0B7287, #5FDCF0);
   --code-kw:   light-dark(#8A3FB8, #D49BFF);
   --code-str:  light-dark(#0E7A46, #6FE0A8);
@@ -324,7 +328,7 @@ kbd {
 .tenant-menu .menu__item .menu__hint { margin-left: 0; }
 
 .avatar {
-  --av: #5457E6;
+  --av: #0F766E;
   width: 24px; height: 24px; border-radius: 50%; flex: none; display: inline-grid; place-items: center;
   font-size: var(--fs-xs); font-weight: 600; color: #fff; background: var(--av);
 }
@@ -947,9 +951,9 @@ dialog.modal::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
 .auth__hero::before {
   content: ""; position: absolute; inset: 0; z-index: -2;
   background:
-    radial-gradient(34% 30% at 50% 50%, rgba(61, 214, 240, .10), transparent 70%),
-    radial-gradient(60% 46% at 50% 54%, rgba(84, 87, 230, .22), transparent 72%),
-    radial-gradient(90% 40% at 50% 112%, rgba(84, 87, 230, .16), transparent 70%);
+    radial-gradient(34% 30% at 50% 50%, rgba(251, 191, 36, .10), transparent 70%),
+    radial-gradient(60% 46% at 50% 54%, rgba(20, 184, 166, .22), transparent 72%),
+    radial-gradient(90% 40% at 50% 112%, rgba(20, 184, 166, .16), transparent 70%);
 }
 .auth__hero::after {
   content: ""; position: absolute; inset: 0; z-index: -1;
@@ -963,7 +967,7 @@ dialog.modal::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
 .auth__lockup svg { height: 24px; width: auto; display: block; }
 .auth__copy { margin-top: auto; max-width: 560px; position: relative; z-index: 1; }
 .auth__title { font-size: var(--fs-4xl); font-weight: 650; letter-spacing: -0.034em; line-height: 1.06; color: #F4F5FA; text-wrap: balance; }
-.auth__title em { font-style: normal; background: linear-gradient(100deg, #B3B5FF 0%, #8E90FF 40%, #3DD6F0 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.auth__title em { font-style: normal; background: linear-gradient(100deg, #99F6E4 0%, #2DD4BF 40%, #FBBF24 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .auth__lede { margin-top: 14px; font-size: var(--fs-lg); line-height: 1.55; color: var(--text-2); max-width: 44ch; }
 .auth__legal { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--fs-sm); color: var(--text-3); }
 .auth__legal a { color: inherit; }
@@ -974,10 +978,10 @@ dialog.modal::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
 .stage__rings { position: absolute; left: 50%; top: var(--mark-y); width: 640px; height: 640px; transform: translate(-50%, -50%); pointer-events: none; }
 .stage__mark { position: absolute; left: 50%; top: var(--mark-y); width: 180px; transform: translate(-50%, -50%); }
 .stage__mark svg { display: block; width: 100%; height: auto; overflow: visible; }
-.stage__beam { position: absolute; left: 50%; width: 2px; margin-left: -1px; top: calc(var(--mark-y) + 90px); bottom: 128px; background: linear-gradient(to top, rgba(61, 214, 240, .7), rgba(142, 144, 255, .25) 60%, rgba(142, 144, 255, 0)); box-shadow: 0 0 12px rgba(61, 214, 240, .35); }
+.stage__beam { position: absolute; left: 50%; width: 2px; margin-left: -1px; top: calc(var(--mark-y) + 90px); bottom: 128px; background: linear-gradient(to top, rgba(251, 191, 36, .7), rgba(94, 234, 212, .25) 60%, rgba(94, 234, 212, 0)); box-shadow: 0 0 12px rgba(251, 191, 36, .35); }
 .stage__floor { position: absolute; left: 0; right: 0; bottom: 18px; height: 110px; display: flex; align-items: flex-end; gap: 3px; padding: 0 20px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 .stage__floor i { flex: 1; height: var(--h); border-radius: 2px 2px 0 0; background: linear-gradient(to top, rgba(148, 163, 209, .26), rgba(148, 163, 209, .08)); }
-.stage__floor i.lit { background: linear-gradient(to top, #5457E6, #8E90FF 50%, #3DD6F0); box-shadow: 0 0 16px 1px rgba(61, 214, 240, .45), 0 0 50px 8px rgba(84, 87, 230, .35); }
+.stage__floor i.lit { background: linear-gradient(to top, #0F766E, #2DD4BF 50%, #FBBF24); box-shadow: 0 0 16px 1px rgba(251, 191, 36, .45), 0 0 50px 8px rgba(20, 184, 166, .35); }
 .stage__floor::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, transparent, rgba(148, 163, 209, .22) 20%, rgba(148, 163, 209, .22) 80%, transparent); }
 .stage__card {
   position: absolute; left: calc(50% + 40px); bottom: 150px; width: 300px;
@@ -987,8 +991,8 @@ dialog.modal::backdrop { background: var(--scrim); backdrop-filter: blur(3px); }
   font-size: var(--fs-sm); color: var(--text-2);
 }
 .stage__card b { color: var(--text); font-weight: 600; font-size: var(--fs-base); }
-.stage__tether { position: absolute; left: 50%; width: 40px; bottom: 196px; height: 1px; background: linear-gradient(90deg, rgba(61, 214, 240, .7), rgba(142, 144, 255, .5)); }
-.stage__tether::before { content: ""; position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: #3DD6F0; box-shadow: 0 0 10px #3DD6F0; }
+.stage__tether { position: absolute; left: 50%; width: 40px; bottom: 196px; height: 1px; background: linear-gradient(90deg, rgba(251, 191, 36, .7), rgba(94, 234, 212, .5)); }
+.stage__tether::before { content: ""; position: absolute; left: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: #FBBF24; box-shadow: 0 0 10px #FBBF24; }
 
 .auth__panel { position: relative; display: flex; flex-direction: column; padding: 28px 40px 28px; background: var(--sheet); box-shadow: inset 1px 0 0 var(--line-subtle); }
 .auth__panel-top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 32px; }
@@ -1396,7 +1400,7 @@ body:not([data-scope="provider"]) [data-provider-only] { display: none !importan
 /* Chart colours for app.js drawTimeChart / drawBarChart (series) and the
    dashboards (urgency). Series avoid the severity hues where they can. */
 :root {
-  --series-1: light-dark(#5457E6, #8E90FF);
+  --series-1: light-dark(#0F766E, #2DD4BF);
   --series-2: light-dark(#0E8A7E, #3CC9B8);
   --series-3: light-dark(#8A3FB8, #C58AF5);
   --series-4: light-dark(#0B7287, #5FDCF0);
