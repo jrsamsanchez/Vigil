@@ -22,7 +22,7 @@
   confidence: 0.85
 - product: Microsoft FTP Service
   cpe: a:microsoft:internet_information_services
-  match: '^220[ -]Microsoft FTP Service'
+  match: '^220[ -](?:\S+ )?Microsoft FTP Service'
   cve: false
   os: Windows
   confidence: 0.85

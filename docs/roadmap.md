@@ -24,6 +24,8 @@ grows in the order below.
 
 ## Done in 0.3
 
+- Rapid7's Recog fingerprints (about 3,700, BSD 2-Clause), translated to Go and checked
+  against their own examples, including favicon hashes
 - Fingerprints as YAML data: about 220 rules naming over 200 products, components (the
   OpenSSL and PHP behind a web server), web applications and appliances, version probes
   for web applications; operators add their own with `--fingerprints`

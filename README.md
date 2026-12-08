@@ -102,8 +102,9 @@ can be against the law.
 3. **Identifies software** from what each port answers: banners, web page headers and
    content, the TLS certificate, and the opening handshake of protocols that wait for the
    client (SMB, SQL Server, MongoDB, RDP, AMQP, MQTT, X11, PostgreSQL, ZooKeeper,
-   memcached, Redis). About 220 [fingerprint rules](docs/fingerprints.md), written as YAML
-   data, name over 200 products in CPE form, including the libraries a server names (the
+   memcached, Redis). About 220 [fingerprint rules](docs/fingerprints.md) of Vigil's own,
+   written as YAML data, plus about 3,700 from Rapid7's open Recog database (including
+   web favicons), name thousands of products and devices in CPE form, including the libraries a server names (the
    OpenSSL and PHP behind Apache) and web applications (Confluence, Jenkins, Grafana,
    Exchange, GitLab, Citrix, Fortinet and more). Each host's operating system is named
    when a service reveals it (Windows builds from SMB, Ubuntu and Debian releases from
@@ -155,7 +156,7 @@ KEV and EPSS off with `off`.
 today: well over 100,000, many of them one per CVE per product. Vigil closes much of that
 gap differently: it identifies the product and version once, then matches every CVE the
 NVD lists for it, so one fingerprint covers what OpenVAS needs hundreds of version tests
-for. Its own checks cover the misconfigurations OpenVAS is most often run to find (weak
+for, and with Recog it recognizes thousands of products and devices. Its own checks cover the misconfigurations OpenVAS is most often run to find (weak
 SSH and TLS, SMB, RDP, open databases and admin pages, end of support). What OpenVAS still
 does that Vigil does not: authenticated patch checks for every distribution and many
 Windows applications (Vigil covers Debian, Ubuntu, Red Hat, AlmaLinux, Rocky, Alpine and

@@ -8,6 +8,8 @@ package scan
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -327,12 +329,18 @@ func packageSeverity(v model.PackageVuln) model.Severity {
 }
 
 // probeVersions asks web applications that showed no version for it, with
-// the one read-only GET their fingerprint names (Grafana's /api/health).
+// the one read-only GET their fingerprint names (Grafana's /api/health),
+// and reads each web service's favicon, which Recog knows for hundreds of
+// applications and devices.
 func probeVersions(ctx context.Context, svcs []model.Service, env checks.Env) {
 	for i := range svcs {
 		s := &svcs[i]
 		if !strings.HasPrefix(s.Banner, "HTTP/") {
 			continue
+		}
+		if status, body, err := checks.HTTPGet(ctx, s, env, "/favicon.ico"); err == nil && status == 200 && len(body) > 0 {
+			sum := md5.Sum([]byte(body)) //nolint:gosec // Recog names favicons by MD5
+			fingerprint.AddFavicon(s, hex.EncodeToString(sum[:]))
 		}
 		for _, sw := range softwareOf(*s) {
 			if sw.version != "" || sw.product == "" {

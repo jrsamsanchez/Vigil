@@ -428,7 +428,7 @@ func httpRequest(ctx context.Context, s *model.Service, env Env, method, path st
 			head.WriteString(k + ": " + v + "\n")
 		}
 	}
-	return resp.StatusCode, head.String(), strings.ToValidUTF8(string(b), ""), nil
+	return resp.StatusCode, head.String(), string(b), nil // raw: favicons are hashed
 }
 
 func containsInt(xs []int, x int) bool {

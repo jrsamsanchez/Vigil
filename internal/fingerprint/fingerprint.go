@@ -236,15 +236,69 @@ func (r *Rule) portOK(p int) bool {
 // Components on svc from what it showed. It leaves svc unchanged when
 // nothing matches.
 func Identify(svc *model.Service) {
-	if svc.Banner == "" && svc.Body == "" && svc.TLS == nil {
+	if svc.Banner == "" && svc.Body == "" && svc.TLS == nil && len(svc.Facts) == 0 {
 		return
 	}
-	var found []model.Component
-	var comp []bool
+	found, comp, ruleOS := runRules(svc, false)
+	if len(found) > 0 {
+		main := 0
+		for i := range found {
+			if !comp[i] {
+				main = i
+				break
+			}
+		}
+		p := found[main]
+		svc.Product, svc.Version, svc.CPE, svc.Confidence = p.Product, p.Version, p.CPE, p.Confidence
+		svc.Components = nil
+		for i, c := range found {
+			if i != main {
+				svc.Components = append(svc.Components, c)
+			}
+		}
+	}
+	// Recog's fingerprints add what Vigil's own rules did not name.
+	recogOS := ""
+	for _, m := range matchRecog(svc) {
+		comps, osName := recogComponents(m)
+		mergeComponents(svc, comps)
+		if recogOS == "" {
+			recogOS = osName
+		}
+	}
+	if svc.Product == "" {
+		// Nothing specific: a generic name ("DNS server"), if any.
+		if fb, _, fbOS := runRules(svc, true); len(fb) > 0 {
+			svc.Product, svc.Version, svc.CPE, svc.Confidence = fb[0].Product, fb[0].Version, fb[0].CPE, fb[0].Confidence
+			if ruleOS == "" {
+				ruleOS = fbOS
+			}
+		}
+	}
+	if svc.Product == "" {
+		return
+	}
+	svc.Distro = Distro(svc.Banner)
+	if svc.Product == "OpenSSH" && strings.Contains(svc.Banner, "OpenSSH_for_Windows") {
+		// Microsoft's port has its own version line and backports
+		// fixes, so upstream CVE ranges only suggest a problem.
+		svc.Distro = "Windows"
+	}
+	// A banner's own OS detail (Ubuntu 22.04, IIS 8.5) beats Recog's, which
+	// beats a rule's general one (Windows).
+	for _, o := range []string{OSFromBanner(svc.Banner), recogOS, ruleOS} {
+		if svc.OS == "" {
+			svc.OS = o
+		}
+	}
+}
+
+// runRules runs Vigil's own rules: the specific ones, or only the
+// fallback ones.
+func runRules(svc *model.Service, fallback bool) (found []model.Component, comp []bool, ruleOS string) {
 	index := map[string]int{}
-	ruleOS := ""
 	for _, r := range Rules() {
-		if !r.portOK(svc.Port) || (r.Fallback && len(found) > 0) {
+		if r.Fallback != fallback || !r.portOK(svc.Port) {
 			continue
 		}
 		t := r.text(svc)
@@ -287,38 +341,7 @@ func Identify(svc *model.Service) {
 			CPE: cpe(version), Confidence: r.Confidence})
 		comp = append(comp, r.Component)
 	}
-	if len(found) == 0 {
-		return
-	}
-	main := 0
-	for i := range found {
-		if !comp[i] {
-			main = i
-			break
-		}
-	}
-	p := found[main]
-	svc.Product, svc.Version, svc.CPE, svc.Confidence = p.Product, p.Version, p.CPE, p.Confidence
-	svc.Components = nil
-	for i, c := range found {
-		if i != main {
-			svc.Components = append(svc.Components, c)
-		}
-	}
-	svc.Distro = Distro(svc.Banner)
-	if p.Product == "OpenSSH" && strings.Contains(svc.Banner, "OpenSSH_for_Windows") {
-		// Microsoft's port has its own version line and backports
-		// fixes, so upstream CVE ranges only suggest a problem.
-		svc.Distro = "Windows"
-	}
-	// A banner's own OS detail (Ubuntu 22.04, IIS 8.5) beats a rule's
-	// general one (Windows).
-	if svc.OS == "" {
-		svc.OS = OSFromBanner(svc.Banner)
-	}
-	if svc.OS == "" {
-		svc.OS = ruleOS
-	}
+	return found, comp, ruleOS
 }
 
 // ProbeFor returns the version probe of the rule that names product, if

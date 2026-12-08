@@ -179,6 +179,10 @@ func parseNTP(b []byte, svc *model.Service) string {
 		data = data[:n]
 	}
 	vars := clean(data)
+	if len(vars) > 1000 {
+		vars = vars[:1000]
+	}
+	svc.SetFact("ntp.readvar", vars)
 	var out []string
 	for _, kv := range strings.Split(vars, ",") {
 		kv = strings.TrimSpace(kv)

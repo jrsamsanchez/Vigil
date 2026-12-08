@@ -187,3 +187,67 @@ func FuzzIdentifyAll(f *testing.F) {
 		}
 	})
 }
+
+func TestRecogImport(t *testing.T) {
+	s := Recog()
+	if s.Used < 3500 || s.Skipped > 50 {
+		t.Fatalf("Recog: %d used, %d left out", s.Used, s.Skipped)
+	}
+	cases := []struct {
+		name    string
+		svc     model.Service
+		product string
+		version string
+		cpe     string
+		os      string
+	}{
+		{"ssh product Vigil has no rule for", model.Service{Banner: "SSH-2.0-RomSShell_4.62"}, "Allegro Software RomSShell", "4.62", "", ""},
+		{"http server header", model.Service{Banner: "HTTP/1.1 200 OK\r\nServer: Logitech Media Server (7.9.3 - 1586752599)\r\n\r\n"}, "", "7.9.3", "", ""},
+		{"ftp greeting adds the IIS version", model.Service{Port: 21, Banner: "220 foo.bar Microsoft FTP Service (Version 5.0)."}, "Microsoft FTP Service", "5.0", "", "Windows"},
+		{"snmp sysDescr names the OS and its version",
+			model.Service{Port: 161, Protocol: "udp", Banner: "SNMP sysDescr: Cisco IOS Software [Everest], Virtual XE Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version 16.6.8, RELEASE SOFTWARE (fc3)"},
+			"", "", "", "IOS"},
+	}
+	for _, c := range cases {
+		s := c.svc
+		Identify(&s)
+		if (c.product != "" && s.Product != c.product) || (c.version != "" && s.Version != c.version && !hasComponentVersion(s, c.version)) ||
+			(c.os != "" && !strings.Contains(s.OS, c.os)) {
+			t.Errorf("%s: got %q %q os %q comps %+v", c.name, s.Product, s.Version, s.OS, s.Components)
+		}
+	}
+	// A favicon Recog knows (Metabase).
+	fav := model.Service{Banner: "HTTP/1.1 200 OK\r\n\r\n"}
+	AddFavicon(&fav, "4297C114F263C206ED12AAFF4B0C7A50")
+	if fav.Product != "Metabase" || fav.Fact("http.favicon_md5") != "4297c114f263c206ed12aaff4b0c7a50" {
+		t.Fatalf("favicon: %+v", fav)
+	}
+	// Vigil's own rule wins, and Recog does not add the same product again.
+	ng := model.Service{Banner: "HTTP/1.1 200 OK\r\nServer: nginx/1.24.0\r\n\r\n"}
+	Identify(&ng)
+	if ng.Product != "nginx" || len(ng.Components) != 0 {
+		t.Fatalf("nginx: %q %+v", ng.Product, ng.Components)
+	}
+}
+
+func hasComponentVersion(s model.Service, v string) bool {
+	for _, c := range s.Components {
+		if c.Version == v {
+			return true
+		}
+	}
+	return false
+}
+
+func TestTranslateRuby(t *testing.T) {
+	if _, ok := translateRuby(`^foo(?=bar)`, ""); ok {
+		t.Error("lookahead accepted")
+	}
+	got, ok := translateRuby(`^v(\h+)\Z`, "REG_ICASE,REG_DOT_NEWLINE")
+	if !ok || got != `(?mis)^v([0-9a-fA-F]+)\n?\z` {
+		t.Errorf("got %q", got)
+	}
+	if _, ok := translateRuby(`^(?<ver>\d+)$`, ""); !ok {
+		t.Error("named group refused")
+	}
+}

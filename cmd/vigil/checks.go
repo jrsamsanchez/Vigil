@@ -69,6 +69,8 @@ func runChecks(args []string, stdout io.Writer) error {
 	for _, r := range fingerprint.Rules() {
 		products[r.Product] = true
 	}
-	_, err := fmt.Fprintf(stdout, "\n%d checks, %d fingerprint rules naming %d products\n", len(all), len(fingerprint.Rules()), len(products))
+	rs := fingerprint.Recog()
+	_, err := fmt.Fprintf(stdout, "\n%d checks, %d fingerprint rules naming %d products, and %d Recog fingerprints (%d left out: Ruby patterns Go cannot run)\n",
+		len(all), len(fingerprint.Rules()), len(products), rs.Used, rs.Skipped)
 	return err
 }

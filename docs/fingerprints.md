@@ -2,8 +2,9 @@
 
 Vigil names the software on each port with fingerprint rules: YAML files in
 `internal/fingerprint/data` (built into the binary) and any folder you add with
-`--fingerprints DIR` (or `VIGIL_FINGERPRINTS`) on `vigil scan` and `vigil serve`. Your
-rules are tried before the built-in ones. `vigil checks` counts the rules in use.
+`--fingerprints DIR` (or `VIGIL_FINGERPRINTS`) on `vigil scan` and `vigil serve`, plus
+Rapid7's Recog database (below). Your rules are tried before the built-in ones. `vigil
+checks` counts the rules in use.
 
 ## A rule
 
@@ -63,6 +64,22 @@ that rules can match:
 
 Probes also record facts (`smb.signing=not-required`, `rdp.nla=not-required`) that
 checks read. Every probe is an opening handshake: none logs in, writes or runs anything.
+
+## Recog
+
+Vigil also reads [Recog](https://github.com/rapid7/recog), Rapid7's open fingerprint
+database (BSD 2-Clause), from `internal/fingerprint/recog`: about 3,700 fingerprints for
+SSH, FTP, SMTP, POP3, IMAP and Telnet banners, HTTP Server, cookie, authentication and
+X-Powered-By headers, page titles, favicons, TLS certificate names, DNS version.bind, NTP,
+SNMP sysDescr, SIP, RTSP, X11 and MySQL. Recog writes its patterns for Ruby; Vigil
+translates each to Go and keeps it only if it still matches every example Recog ships
+with it (a handful use Ruby features Go lacks and are left out). Vigil's own rules run
+first, and Recog adds products they did not name, with CPE names where Recog gives them.
+In active scans, Vigil reads each web service's `/favicon.ico` once and looks its MD5 up
+in Recog's favicon list.
+
+The XML files are unmodified copies of the commit in `recog/VERSION`.
+`.github/scripts/update-recog.sh [COMMIT]` refreshes them.
 
 ## Testing a rule
 

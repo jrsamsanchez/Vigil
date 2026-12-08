@@ -10,6 +10,12 @@ authors, licensed under the Apache License 2.0. Sections 1 to 18 of
 web/static/assets/css/app.css are Signalith's design system, from the same
 project and under the same license.
 
+The fingerprint database bundles service fingerprints from Recog
+(https://github.com/rapid7/recog), Copyright 2014 Rapid7, Inc., licensed
+under the BSD 2-Clause License, see internal/fingerprint/recog/LICENSE. The
+XML files in internal/fingerprint/recog are unmodified copies; the commit
+they come from is in internal/fingerprint/recog/VERSION.
+
 The web interface bundles:
 
 - Inter (https://rsms.me/inter/) and JetBrains Mono

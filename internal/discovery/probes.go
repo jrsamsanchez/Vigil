@@ -317,6 +317,7 @@ func probeX11(c net.Conn, svc *model.Service) string {
 			if 32+vl <= len(more) {
 				vendor = string(more[32 : 32+vl])
 			}
+			svc.SetFact("x11.vendor", clean([]byte(vendor)))
 			return fmt.Sprintf("X11 vendor=%s release=%d open", clean([]byte(vendor)), binary.LittleEndian.Uint32(more[0:]))
 		}
 		return "X11 open"

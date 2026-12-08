@@ -83,7 +83,8 @@ var protocolChecks = []Check{
 }
 
 // HTTPGet sends one GET to a web service, as YAML checks do, and returns
-// the status and the start of the body. Version probes use it.
+// the status and the start of the body (up to 64 KB, raw bytes). Version
+// probes and favicon hashing use it.
 func HTTPGet(ctx context.Context, s *model.Service, env Env, path string) (int, string, error) {
 	env = env.withDefaults()
 	status, _, body, err := httpRequest(ctx, s, env, "GET", path, nil)
