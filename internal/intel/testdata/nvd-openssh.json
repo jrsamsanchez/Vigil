@@ -1,0 +1,20 @@
+{
+  "resultsPerPage": 2, "startIndex": 0, "totalResults": 2,
+  "vulnerabilities": [
+    {"cve": {
+      "id": "CVE-2024-6387", "published": "2024-07-01T13:15:01.683", "vulnStatus": "Analyzed",
+      "descriptions": [{"lang": "en", "value": "A signal handler race condition was found in OpenSSH's server (sshd)."}],
+      "metrics": {"cvssMetricV31": [{"type": "Secondary", "cvssData": {"version": "3.1", "baseScore": 8.1, "baseSeverity": "HIGH"}}]},
+      "configurations": [{"nodes": [{"negate": false, "cpeMatch": [
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionStartIncluding": "8.5", "versionEndExcluding": "9.8"},
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionEndExcluding": "4.4"}
+      ]}]}]
+    }},
+    {"cve": {
+      "id": "CVE-2000-0001", "vulnStatus": "Rejected",
+      "descriptions": [{"lang": "en", "value": "Rejected reason: test"}],
+      "metrics": {},
+      "configurations": []
+    }}
+  ]
+}

@@ -1,0 +1,18 @@
+Vigil
+Copyright 2026 The Vigil authors
+
+This product includes software developed by the Vigil authors, licensed under
+the Apache License 2.0.
+
+Parts of internal/intel/nvd.go are adapted from Signalith
+(https://github.com/jrsamsanchez/Signalith), Copyright 2026 The Signalith
+authors, licensed under the Apache License 2.0.
+
+Data sources used at run time (not shipped with Vigil):
+
+- National Vulnerability Database (NVD), CVE API 2.0. This product uses the
+  NVD API but is not endorsed or certified by the NVD.
+- CISA Known Exploited Vulnerabilities catalog, public domain (U.S.
+  Government work).
+- FIRST Exploit Prediction Scoring System (EPSS), https://www.first.org/epss/,
+  used under FIRST's terms of use.

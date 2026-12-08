@@ -1,0 +1,9 @@
+# The networks and domains you are authorized to scan. Vigil refuses any
+# target outside them. Only list what you own or have written permission to
+# test: scanning other people's networks can be against the law.
+networks:
+  - 192.0.2.0/24        # an address or a network
+  - 198.51.100.10
+domains:
+  - example.com         # this name only
+  - "*.example.com"     # any name under it
