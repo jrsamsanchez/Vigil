@@ -1,0 +1,6 @@
+openssh-client	openssh	1:8.9p1-3ubuntu0.10	amd64	install ok installed
+openssh-server	openssh	1:8.9p1-3ubuntu0.10	amd64	install ok installed
+libssl3	openssl (3.0.2-0ubuntu1.15)	3.0.2-0ubuntu1.15	amd64	install ok installed
+bash		5.1-6ubuntu1.1	amd64	install ok installed
+old-removed		1.0-1	amd64	deinstall ok config-files
+libc6	glibc	2.35-0ubuntu3.6	amd64	install ok installed

@@ -1,0 +1,60 @@
+{
+  "resultsPerPage": 5, "startIndex": 0, "totalResults": 5, "format": "NVD_CVE", "version": "2.0",
+  "timestamp": "2024-12-01T00:00:00.000",
+  "vulnerabilities": [
+    {"cve": {
+      "id": "CVE-2024-6387", "published": "2024-07-01T13:15:01.683", "vulnStatus": "Analyzed",
+      "descriptions": [{"lang": "es", "value": "Condición de carrera."}, {"lang": "en", "value": "A signal handler race condition was found in OpenSSH's server (sshd)."}],
+      "metrics": {"cvssMetricV31": [{"type": "Secondary", "cvssData": {"version": "3.1", "baseScore": 8.1, "baseSeverity": "HIGH"}}]},
+      "configurations": [{"nodes": [{"operator": "OR", "negate": false, "cpeMatch": [
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionStartIncluding": "8.5", "versionEndExcluding": "9.8"},
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionEndExcluding": "4.4"}
+      ]}]}, {"operator": "AND", "nodes": [{"negate": false, "cpeMatch": [
+        {"vulnerable": false, "criteria": "cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*"}
+      ]}]}]
+    }},
+    {"cve": {
+      "id": "CVE-2023-38408", "published": "2023-07-20T03:15:10.170", "vulnStatus": "Modified",
+      "cisaExploitAdd": "2024-02-01", "cisaActionDue": "2024-02-22",
+      "descriptions": [{"lang": "en", "value": "The PKCS#11 feature in ssh-agent in OpenSSH before 9.3p2 has an insufficiently trustworthy search path."}],
+      "metrics": {
+        "cvssMetricV31": [{"type": "Secondary", "cvssData": {"version": "3.1", "baseScore": 9.0, "baseSeverity": "CRITICAL"}},
+                          {"type": "Primary", "cvssData": {"version": "3.1", "baseScore": 9.8, "baseSeverity": "CRITICAL"}}],
+        "cvssMetricV2": [{"type": "Primary", "cvssData": {"version": "2.0", "baseScore": 7.5}, "baseSeverity": "HIGH"}]},
+      "configurations": [{"nodes": [{"negate": false, "cpeMatch": [
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionEndExcluding": "9.3"},
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:9.3:-:*:*:*:*:*:*"},
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:9.3:p1:*:*:*:*:*:*"}
+      ]}]}]
+    }},
+    {"cve": {
+      "id": "CVE-2021-44228", "published": "2021-12-10T10:15:09.143", "vulnStatus": "Modified",
+      "cisaExploitAdd": "2021-12-10",
+      "descriptions": [{"lang": "en", "value": "Apache Log4j2 2.0-beta9 through 2.15.0 JNDI features do not protect against attacker controlled LDAP endpoints."}],
+      "metrics": {"cvssMetricV40": [{"type": "Secondary", "cvssData": {"version": "4.0", "baseScore": 10.0, "baseSeverity": "CRITICAL"}}],
+                  "cvssMetricV2": [{"type": "Primary", "cvssData": {"version": "2.0", "baseScore": 9.3}, "baseSeverity": "HIGH"}]},
+      "configurations": [{"nodes": [{"negate": false, "cpeMatch": [
+        {"vulnerable": true, "criteria": "cpe:2.3:a:apache:log4j:*:*:*:*:*:*:*:*", "versionStartIncluding": "2.0.1", "versionEndExcluding": "2.12.2"},
+        {"vulnerable": true, "criteria": "cpe:2.3:a:apache:log4j:2.0:beta9:*:*:*:*:*:*"}
+      ]}]}]
+    }},
+    {"cve": {
+      "id": "CVE-2000-0001", "vulnStatus": "Rejected",
+      "descriptions": [{"lang": "en", "value": "Rejected reason: test"}],
+      "metrics": {},
+      "configurations": [{"nodes": [{"cpeMatch": [{"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*"}]}]}]
+    }},
+    {"cve": {
+      "id": "CVE-2022-41741", "published": "2022-10-19T22:15:11.057", "vulnStatus": "Analyzed",
+      "descriptions": [{"lang": "en", "value": "NGINX Open Source before versions 1.23.2 and 1.22.1 has a vulnerability in the module ngx_http_mp4_module."}],
+      "metrics": {"cvssMetricV30": [{"type": "Primary", "cvssData": {"version": "3.0", "baseScore": 7.8}}]},
+      "configurations": [{"nodes": [
+        {"negate": false, "cpeMatch": [
+          {"vulnerable": true, "criteria": "cpe:2.3:a:f5:nginx:*:*:*:*:open_source:*:*:*", "versionEndExcluding": "1.22.1"},
+          {"vulnerable": true, "criteria": "cpe:2.3:a:f5:nginx:1.23.0:*:*:*:open_source:*:*:*"}]},
+        {"negate": true, "cpeMatch": [
+          {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:1.0:*:*:*:*:*:*:*"}]}
+      ]}]
+    }}
+  ]
+}

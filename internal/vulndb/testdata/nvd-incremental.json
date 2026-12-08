@@ -1,0 +1,32 @@
+{
+  "resultsPerPage": 4, "startIndex": 0, "totalResults": 4, "format": "NVD_CVE", "version": "2.0",
+  "vulnerabilities": [
+    {"cve": {
+      "id": "CVE-2024-6387", "published": "2024-07-01T13:15:01.683", "vulnStatus": "Modified",
+      "cisaExploitAdd": "2024-12-01",
+      "descriptions": [{"lang": "en", "value": "A signal handler race condition was found in OpenSSH's server (sshd). Updated."}],
+      "metrics": {"cvssMetricV31": [{"type": "Primary", "cvssData": {"version": "3.1", "baseScore": 8.1, "baseSeverity": "HIGH"}}]},
+      "configurations": [{"nodes": [{"negate": false, "cpeMatch": [
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionStartIncluding": "8.5", "versionEndExcluding": "9.8"}
+      ]}]}]
+    }},
+    {"cve": {
+      "id": "CVE-2021-44228", "vulnStatus": "Rejected",
+      "descriptions": [{"lang": "en", "value": "Rejected for the test."}],
+      "configurations": []
+    }},
+    {"cve": {
+      "id": "CVE-2025-0001", "published": "2025-01-10T10:00:00.000", "vulnStatus": "Received",
+      "descriptions": [{"lang": "en", "value": "A new OpenSSH flaw, for the test."}],
+      "configurations": [{"nodes": [{"cpeMatch": [
+        {"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionEndIncluding": "9.9"}]}]}]
+    }},
+    {"cve": {
+      "id": "CVE-2022-41741", "published": "2022-10-19T22:15:11.057", "vulnStatus": "Analyzed",
+      "descriptions": [{"lang": "en", "value": "NGINX Open Source, moved to the nginx vendor for the test."}],
+      "metrics": {"cvssMetricV30": [{"type": "Primary", "cvssData": {"version": "3.0", "baseScore": 7.8}}]},
+      "configurations": [{"nodes": [{"cpeMatch": [
+          {"vulnerable": true, "criteria": "cpe:2.3:a:nginx:nginx:*:*:*:*:*:*:*:*", "versionEndExcluding": "1.22.1"}]}]}]
+    }}
+  ]
+}
