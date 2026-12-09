@@ -1,0 +1,406 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Web applications and appliances, recognized from the page served at /
+# (in: body or title) or a header. A probe is one read-only GET that
+# returns the version when the first page did not.
+
+# Content management and collaboration
+- product: WordPress
+  cpe: a:wordpress:wordpress
+  match: '(?i)<meta name="generator" content="WordPress ([\d.]+)"|/wp-content/|/wp-includes/'
+  in: body
+  confidence: 0.85
+- product: Drupal
+  cpe: a:drupal:drupal
+  match: '(?i)(?:X-Generator:[ \t]*Drupal \d+|<meta name="Generator" content="Drupal \d+)'
+  in: any
+  confidence: 0.75
+- product: Joomla!
+  cpe: a:joomla:joomla\!
+  match: '(?i)<meta name="generator" content="Joomla!'
+  in: body
+  confidence: 0.75
+- product: MediaWiki
+  cpe: a:mediawiki:mediawiki
+  match: '(?i)<meta name="generator" content="MediaWiki ([\d.]+)'
+  in: body
+  confidence: 0.85
+- product: Moodle
+  cpe: a:moodle:moodle
+  match: '(?i)moodle(?:session|-core)|content="moodle'
+  in: any
+  confidence: 0.7
+- product: Atlassian Confluence
+  cpe: a:atlassian:confluence_server
+  match: '(?is)<meta name="ajs-version-number" content="([\d.]+)".*confluence|confluence.*<meta name="ajs-version-number" content="([\d.]+)"'
+  in: body
+  confidence: 0.9
+- product: Atlassian Confluence Data Center
+  cpe: a:atlassian:confluence_data_center
+  match: '(?is)<meta name="ajs-version-number" content="([\d.]+)".*confluence|confluence.*<meta name="ajs-version-number" content="([\d.]+)"'
+  in: body
+  component: true
+  confidence: 0.9
+- product: Atlassian Jira
+  cpe: a:atlassian:jira_server
+  match: '(?is)<meta name="ajs-version-number" content="([\d.]+)".*jira|jira.*<meta name="ajs-version-number" content="([\d.]+)"'
+  in: body
+  confidence: 0.85
+- product: Atlassian Jira Data Center
+  cpe: a:atlassian:jira_data_center
+  match: '(?is)<meta name="ajs-version-number" content="([\d.]+)".*jira|jira.*<meta name="ajs-version-number" content="([\d.]+)"'
+  in: body
+  component: true
+  confidence: 0.85
+- product: Microsoft SharePoint
+  cpe: a:microsoft:sharepoint_server
+  match: '(?mi)^MicrosoftSharePointTeamServices:[ \t]*([\d.]+)'
+  cve: false
+  os: Windows
+  confidence: 0.9
+- product: Microsoft Exchange Server
+  cpe: a:microsoft:exchange_server
+  match: '(?mi)^X-OWA-Version:[ \t]*([\d.]+)'
+  cve: false
+  os: Windows
+  confidence: 0.9
+- product: Microsoft Exchange Server
+  cpe: a:microsoft:exchange_server
+  match: '/owa/auth/(15\.\d+\.\d+)/'
+  in: any
+  cve: false
+  os: Windows
+  confidence: 0.85
+- product: Microsoft Exchange Server
+  cpe: a:microsoft:exchange_server
+  match: '(?i)<title>Outlook(?: Web App)?</title>'
+  in: body
+  cve: false
+  os: Windows
+  confidence: 0.7
+- product: Roundcube Webmail
+  cpe: a:roundcube:webmail
+  match: '(?i)<title>[^<]*Roundcube Webmail'
+  in: body
+  confidence: 0.85
+- product: Nextcloud
+  cpe: a:nextcloud:nextcloud_server
+  match: '(?i)<title>[^<]*Nextcloud|data-requesttoken=[\s\S]*nextcloud'
+  in: body
+  confidence: 0.8
+  probe:
+    path: /status.php
+    version: '"versionstring"\s*:\s*"([\d.]+)"'
+- product: ownCloud
+  cpe: a:owncloud:owncloud
+  match: '(?i)<title>[^<]*ownCloud'
+  in: body
+  confidence: 0.8
+  probe:
+    path: /status.php
+    version: '"versionstring"\s*:\s*"([\d.]+)"'
+- product: phpMyAdmin
+  cpe: a:phpmyadmin:phpmyadmin
+  match: '(?i)<title>phpMyAdmin|pma_navigation|\bphpmyadmin\.css\.php'
+  in: body
+  confidence: 0.85
+- product: Zabbix
+  cpe: a:zabbix:zabbix
+  match: '(?i)<title>[^<]*Zabbix'
+  in: body
+  confidence: 0.8
+- product: Cacti
+  cpe: a:cacti:cacti
+  match: '(?i)<title>Login to Cacti|Version ([\d.]+) \| \(c\) 2004-\d+ - The Cacti Group'
+  in: body
+  confidence: 0.8
+- product: Nagios
+  cpe: a:nagios:nagios
+  match: '(?i)<title>Nagios(?: Core)?'
+  in: body
+  confidence: 0.7
+
+# Developer and data platforms
+- product: Jenkins
+  cpe: a:jenkins:jenkins
+  match: '(?mi)^X-Jenkins:[ \t]*([\d.]+)'
+  confidence: 0.95
+- product: GitLab
+  cpe: a:gitlab:gitlab
+  match: '(?i)<meta content="GitLab" property="og:site_name"|<title>[^<]*GitLab</title>'
+  in: body
+  confidence: 0.85
+- product: Gitea
+  cpe: a:gitea:gitea
+  match: '(?i)Powered by Gitea(?:\s+Version:\s*([\d.]+))?'
+  in: body
+  confidence: 0.85
+- product: Gogs
+  cpe: a:gogs:gogs
+  match: '(?i)<title>Gogs|gogs\.io'
+  in: body
+  confidence: 0.75
+- product: SonarQube
+  cpe: a:sonarsource:sonarqube
+  match: '(?i)<title>SonarQube'
+  in: body
+  confidence: 0.85
+  probe:
+    path: /api/server/version
+    version: '^(\d+\.\d+(?:\.\d+)?)'
+- product: Grafana
+  cpe: a:grafana:grafana
+  match: '(?i)<title>Grafana</title>|"appSubUrl"|grafana-app'
+  in: body
+  confidence: 0.85
+  probe:
+    path: /api/health
+    version: '"version"\s*:\s*"(\d+\.\d+\.\d+)'
+- product: Kibana
+  cpe: a:elastic:kibana
+  match: '(?mi)^kbn-(?:version|name):[ \t]*([\d.]+)?'
+  confidence: 0.9
+- product: Elasticsearch
+  cpe: a:elastic:elasticsearch
+  match: '(?s)"number"\s*:\s*"(\d+\.\d+\.\d+)".*You Know, for Search'
+  in: body
+  confidence: 0.95
+- product: Elasticsearch
+  cpe: a:elastic:elasticsearch
+  match: '(?mi)^X-elastic-product:[ \t]*Elasticsearch'
+  confidence: 0.85
+- product: Apache Solr
+  cpe: a:apache:solr
+  match: '(?i)<title>Solr Admin'
+  in: body
+  confidence: 0.85
+  probe:
+    path: /solr/admin/info/system?wt=json
+    version: '"solr-spec-version"\s*:\s*"([\d.]+)"'
+- product: Apache Airflow
+  cpe: a:apache:airflow
+  match: '(?i)<title>Airflow|airflow-logo'
+  in: body
+  confidence: 0.8
+- product: Apache Superset
+  cpe: a:apache:superset
+  match: '(?i)<title>Superset'
+  in: body
+  confidence: 0.8
+- product: Apache Hadoop
+  cpe: a:apache:hadoop
+  match: '(?i)<title>(?:Namenode information|All Applications|Hadoop)'
+  in: body
+  confidence: 0.75
+- product: Apache ActiveMQ
+  cpe: a:apache:activemq
+  match: '(?i)<title>Apache ActiveMQ'
+  in: body
+  confidence: 0.8
+- product: RabbitMQ
+  cpe: a:vmware:rabbitmq
+  match: '(?i)<title>RabbitMQ Management'
+  in: body
+  confidence: 0.8
+- product: Jupyter
+  cpe: a:jupyter:notebook
+  match: '(?i)<title>(?:Jupyter|Home Page - Select or create a notebook)'
+  in: body
+  confidence: 0.8
+- product: Prometheus
+  cpe: a:prometheus:prometheus
+  match: '(?i)<title>Prometheus Time Series Collection'
+  in: body
+  confidence: 0.85
+  probe:
+    path: /api/v1/status/buildinfo
+    version: '"version"\s*:\s*"(\d+\.\d+\.\d+)"'
+- product: HashiCorp Vault
+  cpe: a:hashicorp:vault
+  match: '(?i)<title>Vault</title>|/ui/vault/'
+  in: body
+  confidence: 0.8
+  probe:
+    path: /v1/sys/health
+    version: '"version"\s*:\s*"(\d+\.\d+\.\d+)'
+- product: HashiCorp Consul
+  cpe: a:hashicorp:consul
+  match: '(?i)<title>Consul by HashiCorp|consul-ui'
+  in: body
+  confidence: 0.8
+- product: InfluxDB
+  cpe: a:influxdata:influxdb
+  match: '(?mi)^X-Influxdb-Version:[ \t]*v?([\d.]+)'
+  confidence: 0.95
+- product: Kubernetes API server
+  cpe: a:kubernetes:kubernetes
+  match: '(?s)"kind"\s*:\s*"Status".*"apiVersion"\s*:\s*"v1"'
+  in: body
+  confidence: 0.75
+  probe:
+    path: /version
+    version: '"gitVersion"\s*:\s*"v(\d+\.\d+\.\d+)'
+- product: Docker Registry
+  cpe: a:docker:distribution
+  match: '(?mi)^Docker-Distribution-Api-Version:'
+  cve: false
+  confidence: 0.9
+- product: Docker Engine API
+  cpe: a:docker:engine
+  match: '(?mi)^Server:[ \t]*Docker/([\d.]+)'
+  confidence: 0.9
+- product: Portainer
+  cpe: a:portainer:portainer
+  match: '(?i)<title>Portainer'
+  in: body
+  confidence: 0.8
+- product: Node-RED
+  cpe: a:nodered:node-red
+  match: '(?i)<title>Node-RED'
+  in: body
+  confidence: 0.85
+- product: Spring Boot
+  cpe: a:vmware:spring_boot
+  match: 'Whitelabel Error Page'
+  in: body
+  confidence: 0.7
+- product: Laravel
+  cpe: a:laravel:framework
+  match: '(?mi)^Set-Cookie:[ \t]*laravel_session='
+  component: true
+  confidence: 0.75
+- product: Swagger UI
+  cpe: a:smartbear:swagger-ui
+  match: '(?i)<title>Swagger UI'
+  in: body
+  confidence: 0.8
+
+# File transfer, remote access and security appliances
+- product: MOVEit Transfer
+  cpe: a:progress:moveit_transfer
+  match: '(?i)<title>[^<]*MOVEit Transfer|moveitisapi'
+  in: body
+  confidence: 0.85
+- product: GoAnywhere MFT
+  cpe: a:fortra:goanywhere_managed_file_transfer
+  match: '(?i)<title>GoAnywhere|/goanywhere/'
+  in: body
+  confidence: 0.85
+- product: PaperCut
+  cpe: a:papercut:papercut_ng
+  match: '(?i)<title>PaperCut (?:MF|NG)?'
+  in: body
+  confidence: 0.85
+- product: Citrix NetScaler Gateway
+  cpe: a:citrix:netscaler_gateway
+  match: '(?i)<title>(?:Citrix Gateway|NetScaler Gateway|NetScaler AAA)|/vpn/resources/|/logon/LogonPoint/'
+  in: body
+  confidence: 0.85
+- product: Ivanti Connect Secure
+  cpe: a:ivanti:connect_secure
+  match: '(?i)/dana-na/|<title>(?:Ivanti Connect Secure|Pulse Connect Secure)'
+  in: body
+  confidence: 0.85
+- product: Palo Alto GlobalProtect
+  cpe: o:paloaltonetworks:pan-os
+  match: '(?i)<title>GlobalProtect Portal|global-protect/login'
+  in: body
+  cve: false
+  confidence: 0.85
+- product: Fortinet FortiGate
+  cpe: o:fortinet:fortios
+  match: '(?i)ftnt-fortinet-grid|/remote/login\?lang=|<title>FortiGate'
+  in: body
+  cve: false
+  confidence: 0.8
+- product: Cisco ASA
+  cpe: a:cisco:adaptive_security_appliance_software
+  match: '(?i)/\+CSCOE\+/|webvpnlogin'
+  in: any
+  cve: false
+  confidence: 0.85
+- product: SonicWall SMA
+  cpe: o:sonicwall:sma_100_firmware
+  match: '(?i)<title>Virtual Office|/cgi-bin/welcome'
+  in: body
+  cve: false
+  confidence: 0.6
+- product: Check Point Gateway
+  cpe: o:checkpoint:quantum_security_gateway_firmware
+  match: '(?i)<title>Check Point|/sslvpn/Login/'
+  in: body
+  cve: false
+  confidence: 0.75
+- product: OpenVPN Access Server
+  cpe: a:openvpn:openvpn_access_server
+  match: '(?i)<title>OpenVPN(?:-AS| Access Server)'
+  in: body
+  confidence: 0.85
+- product: pfSense
+  cpe: a:netgate:pfsense
+  match: '(?i)<title>pfSense'
+  in: body
+  confidence: 0.85
+- product: OPNsense
+  cpe: a:opnsense:opnsense
+  match: '(?i)<title>[^<]*OPNsense'
+  in: body
+  confidence: 0.85
+- product: VMware vCenter Server
+  cpe: a:vmware:vcenter_server
+  match: '(?i)ID_VC_Welcome|<title>[^<]*vSphere'
+  in: body
+  cve: false
+  confidence: 0.8
+- product: VMware ESXi
+  cpe: o:vmware:esxi
+  match: '(?i)VMware ESXi|<title>[^<]*ESXi'
+  in: body
+  cve: false
+  confidence: 0.8
+- product: Proxmox VE
+  cpe: a:proxmox:virtual_environment
+  match: '(?i)<title>[^<]*Proxmox Virtual Environment'
+  in: body
+  cve: false
+  confidence: 0.85
+- product: Dell iDRAC
+  cpe: h:dell:idrac
+  match: '(?i)<title>[^<]*iDRAC'
+  in: body
+  cve: false
+  confidence: 0.85
+- product: Supermicro BMC
+  cpe: h:supermicro:bmc
+  match: '(?i)<title>[^<]*Supermicro'
+  in: body
+  cve: false
+  confidence: 0.75
+- product: Synology DiskStation Manager
+  cpe: a:synology:diskstation_manager
+  match: '(?i)<title>[^<]*Synology|SYNO\.SDS'
+  in: body
+  cve: false
+  confidence: 0.8
+- product: QNAP QTS
+  cpe: o:qnap:qts
+  match: '(?i)<title>[^<]*(?:QNAP|QTS)|qnap_index'
+  in: body
+  cve: false
+  confidence: 0.75
+- product: MikroTik RouterOS
+  cpe: o:mikrotik:routeros
+  match: '(?i)<title>RouterOS router configuration page|RouterOS v(\d+\.\d+(?:\.\d+)?)'
+  in: body
+  os: MikroTik RouterOS
+  confidence: 0.85
+- product: Cockpit
+  cpe: a:cockpit-project:cockpit
+  match: '(?i)<title>Cockpit|cockpit-login'
+  in: body
+  confidence: 0.75
+- product: CrushFTP
+  cpe: a:crushftp:crushftp
+  match: '(?mi)^Server:[ \t]*CrushFTP'
+  confidence: 0.85

@@ -43,7 +43,7 @@ func TestGrabTLSSeesOldVersions(t *testing.T) {
 		tg, port := target(t, srv.Listener.Addr().String())
 		opt := testOptions()
 		opt.Pace = NewPacer(opt)
-		info, _ := grabTLS(context.Background(), tg, port, opt)
+		info, _, _ := grabTLS(context.Background(), tg, port, opt)
 		srv.Close()
 		if info == nil {
 			t.Fatalf("%s: no TLS info", tls.VersionName(v))

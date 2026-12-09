@@ -40,6 +40,7 @@ Usage:
   vigil serve [--data FOLDER] [--listen :8443]
   vigil initial-password [--data FOLDER]
   vigil scan --scope scope.yaml [options] TARGET...
+  vigil checks [--checks FOLDER] [--fingerprints FOLDER]
   vigil join [--service] TOKEN
   vigil scanner [--data FOLDER]
   vigil version
@@ -49,7 +50,8 @@ or a host name. Every target must be inside the scope file's networks or
 domains; Vigil refuses to scan anything else.
 
 "vigil serve" starts the web interface. Run "vigil serve -h" or
-"vigil scan -h" for their options.
+"vigil scan -h" for their options. "vigil checks" lists every check and
+counts the fingerprints, including those in folders you add.
 
 "vigil join" and "vigil scanner" make this computer a scanner for a Vigil
 server, to scan a network zone from inside it or to add scanning capacity.
@@ -69,6 +71,8 @@ func main() {
 		err = runScan(ctx, os.Args[2:], os.Stdout, os.Stderr)
 	case "serve":
 		err = runServe(ctx, os.Args[2:], os.Stderr)
+	case "checks":
+		err = runChecks(os.Args[2:], os.Stdout)
 	case "join":
 		err = runJoin(ctx, os.Args[2:], os.Stdin, os.Stdout, os.Stderr)
 	case "scanner":
@@ -112,6 +116,9 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	sigURL := fs.String("signalith", envOr("VIGIL_SIGNALITH_URL", ""), "send the results to this Signalith server's HEC intake (https://host:port)")
 	network := fs.String("network", "", "name for the scanned network, shown in Signalith as scan_network")
 	verbose := fs.Bool("verbose", false, "log progress")
+	udp := fs.String("udp", "default", `UDP services to ask: "default" (DNS, NTP, NetBIOS, SNMP, IPMI, SSDP, SIP, memcached), "off", or a list of those ports`)
+	snmp := fs.String("snmp-community", "", "comma-separated SNMP communities to try (none by default; trying \"public\" is a login attempt, so only list it if you may)")
+	extra := addExtensionFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -126,8 +133,23 @@ func runScan(ctx context.Context, args []string, stdout, stderr io.Writer) error
 	if err != nil {
 		return err
 	}
+	udpList, err := discovery.ParseUDPPorts(*udp)
+	if err != nil {
+		return err
+	}
+	if err := extra.load(stderr); err != nil {
+		return err
+	}
 	dopt := discovery.DefaultOptions()
 	dopt.Ports = portList
+	dopt.UDPPorts = udpList
+	if *snmp != "" {
+		for _, c := range strings.Split(*snmp, ",") {
+			if c = strings.TrimSpace(c); c != "" {
+				dopt.SNMPCommunities = append(dopt.SNMPCommunities, c)
+			}
+		}
+	}
 	dopt.RatePerSecond = *ratePS
 	if *gentle {
 		dopt.Concurrency, dopt.RatePerSecond = 1, 20

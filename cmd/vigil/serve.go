@@ -55,10 +55,14 @@ func runServe(ctx context.Context, args []string, stderr io.Writer) error {
 	certFile := fs.String("cert", "", "TLS certificate file of your own (default: one Vigil makes)")
 	keyFile := fs.String("key", "", "its private key file")
 	noCVE := fs.Bool("no-cve", false, "do not look CVEs up")
+	ext := addExtensionFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	log := slog.New(slog.NewTextHandler(stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	if err := ext.load(stderr); err != nil {
+		return err
+	}
 
 	st, err := store.Open(*data)
 	if err != nil {

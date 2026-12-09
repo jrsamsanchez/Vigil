@@ -1,0 +1,103 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Databases, caches and message brokers. Several answer Vigil's protocol
+# probes (internal/discovery/probes.go), which write lines such as
+# "MongoDB buildInfo version=6.0.5" for these rules to read.
+
+- product: MariaDB
+  cpe: a:mariadb:mariadb
+  match: '(?:5\.5\.5-)?(\d+\.\d+\.\d+)-[\w.~+-]*MariaDB'
+  confidence: 0.9
+- product: MySQL
+  cpe: a:oracle:mysql
+  match: '(\d+\.\d+\.\d+)[\w.-]*.{0,60}?(?:mysql_native_password|caching_sha2_password)'
+  confidence: 0.8
+- product: PostgreSQL
+  cpe: a:postgresql:postgresql
+  match: '^PostgreSQL SSLRequest'
+  confidence: 0.85
+- product: Microsoft SQL Server
+  cpe: a:microsoft:sql_server
+  match: '^MSSQL prelogin version=(\d+\.\d+\.\d+)'
+  cve: false
+  os: Windows
+  confidence: 0.95
+- product: MongoDB
+  cpe: a:mongodb:mongodb
+  match: '^MongoDB(?: buildInfo version=(\d+\.\d+\.\d+))?'
+  confidence: 0.95
+- product: Redis
+  cpe: a:redis:redis
+  match: 'redis_version:([\d.]+)'
+  confidence: 0.95
+- product: Redis
+  cpe: a:redis:redis
+  match: '^(?:Redis (?:\+PONG|-NOAUTH|-DENIED)|-(?:ERR wrong number of arguments for .get. command|ERR unknown command .HEAD.|NOAUTH Authentication required|DENIED Redis))'
+  confidence: 0.7
+- product: Memcached
+  cpe: a:memcached:memcached
+  match: '^VERSION (\d+\.\d+\.\d+)'
+  ports: [11211]
+  confidence: 0.95
+- product: Memcached
+  cpe: a:memcached:memcached
+  match: '^memcached UDP version=(\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: Apache ZooKeeper
+  cpe: a:apache:zookeeper
+  match: 'Zookeeper version: (\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: Apache ActiveMQ
+  cpe: a:apache:activemq
+  match: '(?s)ActiveMQ.{0,600}?ProviderVersion\W{0,8}(\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: Apache ActiveMQ
+  cpe: a:apache:activemq
+  match: 'ActiveMQ'
+  ports: [61616]
+  confidence: 0.8
+- product: RabbitMQ
+  cpe: a:vmware:rabbitmq
+  match: '^AMQP product=RabbitMQ version=(\d+\.\d+\.\d+)'
+  confidence: 0.95
+- product: RabbitMQ (Pivotal)
+  cpe: a:pivotal_software:rabbitmq
+  match: '^AMQP product=RabbitMQ version=(\d+\.\d+\.\d+)'
+  component: true
+  confidence: 0.95
+- product: Apache Qpid
+  cpe: a:apache:qpid_broker-j
+  match: '^AMQP product=(?:Qpid|qpid)[^ ]* version=([\d.]+)'
+  confidence: 0.85
+- product: AMQP broker
+  fallback: true
+  cpe: a:amqp:broker
+  match: '^AMQP product='
+  cve: false
+  confidence: 0.6
+- product: MQTT broker
+  fallback: true
+  cpe: a:mqtt:broker
+  match: '^MQTT CONNACK'
+  cve: false
+  confidence: 0.8
+- product: CouchDB
+  cpe: a:apache:couchdb
+  match: '"couchdb"\s*:\s*"Welcome".*?"version"\s*:\s*"(\d+\.\d+\.\d+)"'
+  in: body
+  confidence: 0.95
+- product: ClickHouse
+  cpe: a:clickhouse:clickhouse
+  match: '(?mi)^X-ClickHouse-Server-Display-Name:'
+  confidence: 0.85
+- product: Neo4j
+  cpe: a:neo4j:neo4j
+  match: '"neo4j_version"\s*:\s*"(\d+\.\d+\.\d+)"'
+  in: body
+  confidence: 0.95
+- product: etcd
+  cpe: a:etcd:etcd
+  match: '"etcdserver"\s*:\s*"(\d+\.\d+\.\d+)"'
+  in: body
+  confidence: 0.95

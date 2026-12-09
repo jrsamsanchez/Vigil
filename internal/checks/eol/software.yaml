@@ -1,0 +1,126 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# End of support dates. A service whose product matches and whose version
+# is in a listed series (the series itself, or the series followed by a
+# dot or a letter) gets a finding once the date has passed: the vendor no
+# longer fixes its vulnerabilities, and NVD often stops listing new CVEs
+# for it, so version matching alone would understate the risk.
+#
+# Dates are the vendor's own end of (free) security support. Keep them
+# sourced: each product names where its dates come from.
+
+- product: '^PHP$'
+  source: https://www.php.net/eol.php
+  series:
+    - {version: '5', ended: 2018-12-31}
+    - {version: '7.0', ended: 2019-01-10}
+    - {version: '7.1', ended: 2019-12-01}
+    - {version: '7.2', ended: 2020-11-30}
+    - {version: '7.3', ended: 2021-12-06}
+    - {version: '7.4', ended: 2022-11-28}
+    - {version: '8.0', ended: 2023-11-26}
+    - {version: '8.1', ended: 2025-12-31}
+    - {version: '8.2', ended: 2026-12-31}
+- product: '^Apache HTTP Server$'
+  source: https://httpd.apache.org/
+  series:
+    - {version: '1.3', ended: 2010-02-03}
+    - {version: '2.0', ended: 2013-07-10}
+    - {version: '2.2', ended: 2017-07-11}
+- product: '^OpenSSL$'
+  source: https://openssl-library.org/policies/releasestrat/
+  series:
+    - {version: '0.9.8', ended: 2015-12-31}
+    - {version: '1.0.0', ended: 2015-12-31}
+    - {version: '1.0.1', ended: 2016-12-31}
+    - {version: '1.0.2', ended: 2019-12-31}
+    - {version: '1.1.0', ended: 2019-09-11}
+    - {version: '1.1.1', ended: 2023-09-11}
+    - {version: '3.0', ended: 2026-09-07}
+    - {version: '3.1', ended: 2025-03-14}
+    - {version: '3.2', ended: 2025-11-23}
+    - {version: '3.3', ended: 2026-04-09}
+    - {version: '3.4', ended: 2026-10-22}
+- product: '^Apache Tomcat$'
+  source: https://tomcat.apache.org/whichversion.html
+  series:
+    - {version: '5.5', ended: 2012-09-30}
+    - {version: '6.0', ended: 2016-12-31}
+    - {version: '7.0', ended: 2021-03-31}
+    - {version: '8.0', ended: 2018-06-30}
+    - {version: '8.5', ended: 2024-03-31}
+    - {version: '10.0', ended: 2022-10-31}
+- product: '^Jetty$'
+  source: https://github.com/jetty/jetty.project/issues/7958
+  series:
+    - {version: '7', ended: 2014-12-31}
+    - {version: '8', ended: 2014-12-31}
+    - {version: '9', ended: 2022-06-01}
+    - {version: '10', ended: 2024-01-01}
+    - {version: '11', ended: 2024-01-01}
+- product: '^MySQL$'
+  source: https://www.oracle.com/us/support/library/lifetime-support-technology-069183.pdf
+  series:
+    - {version: '5.5', ended: 2018-12-31}
+    - {version: '5.6', ended: 2021-02-28}
+    - {version: '5.7', ended: 2023-10-31}
+    - {version: '8.0', ended: 2026-04-30}
+- product: '^MariaDB$'
+  source: https://mariadb.org/about/#maintenance-policy
+  series:
+    - {version: '5.5', ended: 2020-04-11}
+    - {version: '10.0', ended: 2019-03-31}
+    - {version: '10.1', ended: 2020-10-17}
+    - {version: '10.2', ended: 2022-05-23}
+    - {version: '10.3', ended: 2023-05-25}
+    - {version: '10.4', ended: 2024-06-18}
+    - {version: '10.5', ended: 2025-06-24}
+    - {version: '10.6', ended: 2026-07-06}
+- product: '^MongoDB$'
+  source: https://www.mongodb.com/legal/support-policy/lifecycles
+  series:
+    - {version: '3', ended: 2021-04-30}
+    - {version: '4.0', ended: 2022-04-30}
+    - {version: '4.2', ended: 2023-04-30}
+    - {version: '4.4', ended: 2024-02-29}
+    - {version: '5.0', ended: 2024-10-31}
+    - {version: '6.0', ended: 2025-07-31}
+- product: '^Microsoft SQL Server$'
+  source: https://learn.microsoft.com/lifecycle/products/?terms=sql%20server
+  series:
+    - {version: '8', name: SQL Server 2000, ended: 2013-04-09}
+    - {version: '9', name: SQL Server 2005, ended: 2016-04-12}
+    - {version: '10', name: SQL Server 2008 or 2008 R2, ended: 2019-07-09}
+    - {version: '11', name: SQL Server 2012, ended: 2022-07-12}
+    - {version: '12', name: SQL Server 2014, ended: 2024-07-09}
+    - {version: '13', name: SQL Server 2016, ended: 2026-07-14}
+- product: '^Microsoft Exchange Server$'
+  source: https://learn.microsoft.com/lifecycle/products/?terms=exchange%20server
+  series:
+    - {version: '8', name: Exchange Server 2007, ended: 2017-04-11}
+    - {version: '14', name: Exchange Server 2010, ended: 2020-10-13}
+    - {version: '15.0', name: Exchange Server 2013, ended: 2023-04-11}
+    - {version: '15.1', name: Exchange Server 2016, ended: 2025-10-14}
+    - {version: '15.2', below: '15.2.2562', name: Exchange Server 2019, ended: 2025-10-14}
+- product: '^Python$'
+  source: https://devguide.python.org/versions/
+  series:
+    - {version: '2', ended: 2020-01-01}
+    - {version: '3.5', ended: 2020-09-30}
+    - {version: '3.6', ended: 2021-12-23}
+    - {version: '3.7', ended: 2023-06-27}
+    - {version: '3.8', ended: 2024-10-07}
+    - {version: '3.9', ended: 2025-10-31}
+- product: '^Elasticsearch$'
+  source: https://www.elastic.co/support/eol
+  series:
+    - {version: '5', ended: 2019-03-11}
+    - {version: '6', ended: 2022-02-10}
+- product: '^ISC BIND$'
+  source: https://kb.isc.org/docs/aa-00896
+  series:
+    - {version: '9.9', ended: 2018-06-30}
+    - {version: '9.10', ended: 2018-07-31}
+    - {version: '9.11', ended: 2022-03-31}
+    - {version: '9.16', ended: 2023-04-30}

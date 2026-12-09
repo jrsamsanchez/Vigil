@@ -11,9 +11,11 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
+	"html"
 	"io"
 	"net"
 	"net/netip"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -32,6 +34,11 @@ type Options struct {
 	RatePerSecond  float64       // max new connections per second across the scan
 	ConnectTimeout time.Duration // per connection attempt
 	BannerTimeout  time.Duration // per banner read
+	// UDPPorts are asked with protocol probes (see udp.go); nil skips UDP.
+	UDPPorts []int
+	// SNMPCommunities are tried on SNMP agents, when the operator lists
+	// any: none are tried by default.
+	SNMPCommunities []string
 	// Pace, if set, is shared with later stages (active checks) so that
 	// every connection of a scan counts against one rate limit.
 	Pace *Pacer
@@ -74,6 +81,7 @@ func (p *Pacer) DialContext(ctx context.Context, network, addr string) (net.Conn
 func DefaultOptions() Options {
 	return Options{
 		Ports:          TopPorts,
+		UDPPorts:       UDPPorts,
 		Concurrency:    256,
 		RatePerSecond:  500,
 		ConnectTimeout: 1500 * time.Millisecond,
@@ -94,13 +102,14 @@ func Scan(ctx context.Context, targets []scope.Target, opt Options, progress fun
 	type job struct {
 		t    scope.Target
 		port int
+		udp  bool
 	}
 	jobs := make(chan job)
 	var (
 		mu       sync.Mutex
 		services []model.Service
 		done     int
-		total    = len(targets) * len(opt.Ports)
+		total    = len(targets) * (len(opt.Ports) + len(opt.UDPPorts))
 		wg       sync.WaitGroup
 	)
 	for i := 0; i < opt.Concurrency; i++ {
@@ -111,7 +120,13 @@ func Scan(ctx context.Context, targets []scope.Target, opt Options, progress fun
 				if ctx.Err() != nil {
 					continue // context cancelled; drain
 				}
-				svc, open := probe(ctx, j.t, j.port, opt)
+				var svc model.Service
+				var open bool
+				if j.udp {
+					svc, open = probeUDP(ctx, j.t, j.port, opt)
+				} else {
+					svc, open = probe(ctx, j.t, j.port, opt)
+				}
 				mu.Lock()
 				if open {
 					services = append(services, svc)
@@ -128,7 +143,14 @@ feed:
 	for _, t := range targets {
 		for _, p := range opt.Ports {
 			select {
-			case jobs <- job{t, p}:
+			case jobs <- job{t, p, false}:
+			case <-ctx.Done():
+				break feed
+			}
+		}
+		for _, p := range opt.UDPPorts {
+			select {
+			case jobs <- job{t, p, true}:
 			case <-ctx.Done():
 				break feed
 			}
@@ -153,66 +175,111 @@ func probe(ctx context.Context, t scope.Target, port int, opt Options) (model.Se
 		return model.Service{}, false
 	}
 	svc := model.Service{Host: hostLabel(t), IP: t.Addr.String(), Port: port, Protocol: "tcp"}
+	if silentPort(port) {
+		// Raw printer ports print whatever they receive: send nothing.
+		conn.Close()
+		return svc, true
+	}
 
 	if likelyTLS(port) {
 		conn.Close()
-		svc.TLS, svc.Banner = grabTLS(ctx, t, port, opt)
+		svc.TLS, svc.Banner, svc.Body = grabTLS(ctx, t, port, opt)
+		svc.Title = pageTitle(svc.Body)
 		return svc, true
 	}
-	svc.Banner = grabBanner(conn, t, port, opt.BannerTimeout)
+	grabBanner(conn, t, &svc, opt.BannerTimeout)
 	conn.Close()
 	// Some services (HTTPS on non-standard ports) only reveal themselves to a TLS client.
 	if svc.Banner == "" || speaksTLS(svc.Banner) {
-		if info, b := grabTLS(ctx, t, port, opt); info != nil {
-			svc.TLS, svc.Banner = info, b
+		if info, b, body := grabTLS(ctx, t, port, opt); info != nil {
+			svc.TLS, svc.Banner, svc.Body = info, b, body
 		}
 	}
+	svc.Title = pageTitle(svc.Body)
 	return svc, true
 }
 
-// grabBanner waits for a greeting (SSH, FTP, SMTP...) and, if the server
-// stays silent, sends a minimal HTTP request.
-func grabBanner(conn net.Conn, t scope.Target, port int, timeout time.Duration) string {
+// grabBanner waits for a greeting (SSH, FTP, SMTP...). If the server stays
+// silent it sends the port's protocol probe (SMB, SQL Server, MongoDB...)
+// or, for other ports, a GET / request.
+func grabBanner(conn net.Conn, t scope.Target, svc *model.Service, timeout time.Duration) {
 	buf := make([]byte, 2048)
 	_ = conn.SetReadDeadline(time.Now().Add(timeout / 2))
 	n, _ := conn.Read(buf)
 	if n > 0 {
-		return clean(buf[:n])
+		svc.Banner = clean(buf[:n])
+		return
 	}
 	_ = conn.SetDeadline(time.Now().Add(timeout))
-	fmt.Fprintf(conn, "HEAD / HTTP/1.0\r\nHost: %s\r\nUser-Agent: vigil-scanner\r\n\r\n", hostHeader(t, port))
-	n, _ = io.ReadFull(conn, buf)
-	return clean(buf[:n])
+	if p, ok := portProbes[svc.Port]; ok {
+		svc.Banner = p(conn, svc)
+		return
+	}
+	fmt.Fprintf(conn, "GET / HTTP/1.0\r\nHost: %s\r\nUser-Agent: vigil-scanner\r\nAccept: */*\r\nConnection: close\r\n\r\n", hostHeader(t, svc.Port))
+	svc.Banner, svc.Body = readHTTP(conn)
 }
 
-func grabTLS(ctx context.Context, t scope.Target, port int, opt Options) (*model.TLSInfo, string) {
+// maxBody is how much of a web page fingerprints read.
+const maxBody = 32 << 10
+
+// readHTTP reads an HTTP answer and returns its start as the banner and
+// the start of its body.
+func readHTTP(r io.Reader) (banner, body string) {
+	b, _ := io.ReadAll(io.LimitReader(r, maxBody))
+	all := clean(b)
+	banner = all
+	if len(banner) > 2048 {
+		banner = banner[:2048]
+	}
+	if i := strings.Index(all, "\r\n\r\n"); i >= 0 {
+		body = all[i+4:]
+	} else if i := strings.Index(all, "\n\n"); i >= 0 {
+		body = all[i+2:]
+	}
+	return banner, body
+}
+
+var titlePattern = regexp.MustCompile(`(?is)<title[^>]*>([^<]{1,200})</title>`)
+
+// pageTitle returns a web page's title, or "".
+func pageTitle(body string) string {
+	m := titlePattern.FindStringSubmatch(body)
+	if m == nil {
+		return ""
+	}
+	return strings.Join(strings.Fields(html.UnescapeString(m[1])), " ")
+}
+
+func grabTLS(ctx context.Context, t scope.Target, port int, opt Options) (*model.TLSInfo, string, string) {
 	addr := netip.AddrPortFrom(t.Addr, uint16(port)).String()
 	raw, err := opt.Pace.DialContext(ctx, "tcp", addr)
 	if err != nil {
-		return nil, ""
+		return nil, "", ""
 	}
 	tc := tls.Client(raw, inspectConfig(t.Name))
 	defer tc.Close()
 	hctx, cancel := context.WithTimeout(ctx, opt.BannerTimeout+opt.ConnectTimeout)
 	defer cancel()
 	if err := tc.HandshakeContext(hctx); err != nil {
-		return nil, ""
+		return nil, "", ""
 	}
 	st := tc.ConnectionState()
-	info := &model.TLSInfo{Version: tls.VersionName(st.Version)}
+	info := &model.TLSInfo{Version: tls.VersionName(st.Version), Cipher: tls.CipherSuiteName(st.CipherSuite)}
 	if len(st.PeerCertificates) > 0 {
 		cert := st.PeerCertificates[0]
 		info.Subject = cert.Subject.String()
 		info.Issuer = cert.Issuer.String()
 		info.NotAfter = cert.NotAfter
 		info.DNSNames = cert.DNSNames
+		info.SelfSigned = cert.Subject.String() == cert.Issuer.String() && cert.CheckSignatureFrom(cert) == nil
+		info.SigAlg = cert.SignatureAlgorithm.String()
+		info.KeyType, info.KeyBits = keyInfo(cert)
+		info.Trusted = verifyChain(st.PeerCertificates, t.Name) == nil
 	}
 	_ = tc.SetDeadline(time.Now().Add(opt.BannerTimeout))
-	fmt.Fprintf(tc, "HEAD / HTTP/1.0\r\nHost: %s\r\nUser-Agent: vigil-scanner\r\n\r\n", hostHeader(t, port))
-	r := bufio.NewReader(tc)
-	buf := make([]byte, 2048)
-	n, _ := io.ReadFull(r, buf)
-	return info, clean(buf[:n])
+	fmt.Fprintf(tc, "GET / HTTP/1.0\r\nHost: %s\r\nUser-Agent: vigil-scanner\r\nAccept: */*\r\nConnection: close\r\n\r\n", hostHeader(t, port))
+	banner, body := readHTTP(bufio.NewReader(tc))
+	return info, banner, body
 }
 
 // inspectConfig is the client configuration used to look at a server's TLS
@@ -253,6 +320,12 @@ func speaksTLS(banner string) bool {
 	return strings.Contains(b, "http request to an https server") ||
 		strings.Contains(b, "plain http request was sent to https port") ||
 		strings.Contains(b, "speaking plain http to an ssl-enabled server")
+}
+
+// silentPort reports ports that must only be connected to: raw printing
+// (JetDirect) ports print any bytes they receive.
+func silentPort(port int) bool {
+	return port >= 9100 && port <= 9107
 }
 
 func likelyTLS(port int) bool {

@@ -1,0 +1,114 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# SSH, Telnet-era and remote desktop services. Each rule: product, cpe
+# (part:vendor:product as NVD names it), match (a Go regular expression
+# whose first group is the version), and optionally in, confidence,
+# component, ports, os, cve and probe. See docs/fingerprints.md.
+
+- product: OpenSSH
+  cpe: a:openbsd:openssh
+  match: 'SSH-[\d.]+-OpenSSH_(?:for_Windows_)?([\w.]+)'
+  confidence: 0.95
+- product: Dropbear SSH
+  cpe: a:dropbear_ssh_project:dropbear_ssh
+  match: 'SSH-[\d.]+-dropbear_([\d.]+)'
+  confidence: 0.95
+- product: libssh
+  cpe: a:libssh:libssh
+  match: 'SSH-[\d.]+-libssh[_-]([\d.]+)'
+  confidence: 0.9
+- product: Bitvise SSH Server
+  cpe: a:bitvise:ssh_server
+  match: 'Bitvise SSH Server \(WinSSHD\) ([\d.]+)'
+  os: Windows
+  confidence: 0.9
+- product: Serv-U
+  cpe: a:solarwinds:serv-u
+  match: 'SSH-[\d.]+-Serv-U_([\d.]+)'
+  os: Windows
+  confidence: 0.9
+- product: Paramiko
+  cpe: a:paramiko:paramiko
+  match: 'SSH-[\d.]+-paramiko_([\d.]+)'
+  confidence: 0.9
+- product: AsyncSSH
+  cpe: a:asyncssh_project:asyncssh
+  match: 'SSH-[\d.]+-AsyncSSH_([\d.]+)'
+  confidence: 0.9
+- product: Erlang/OTP SSH
+  cpe: a:erlang:erlang\/otp
+  match: 'SSH-[\d.]+-Erlang/([\d.]+)'
+  cve: false
+  confidence: 0.9
+- product: Tectia SSH Server
+  cpe: a:ssh:tectia_server
+  match: 'SSH-[\d.]+-([\d.]+) SSH Tectia Server'
+  confidence: 0.9
+- product: WeOnlyDo SSH
+  cpe: a:weonlydo:wodsshserver
+  match: 'SSH-[\d.]+-WeOnlyDo(?:-wodFTPD)? ([\d.]+)'
+  confidence: 0.8
+- product: Cisco SSH
+  cpe: o:cisco:ios
+  match: 'SSH-[\d.]+-Cisco-[\d.]+'
+  cve: false
+  os: Cisco IOS
+  confidence: 0.8
+- product: MikroTik RouterOS SSH
+  cpe: o:mikrotik:routeros
+  match: 'SSH-[\d.]+-ROSSSH'
+  cve: false
+  os: MikroTik RouterOS
+  confidence: 0.85
+- product: Go SSH server
+  cpe: a:golang:crypto
+  match: '^SSH-2\.0-Go\b'
+  cve: false
+  confidence: 0.7
+- product: ProFTPD mod_sftp
+  cpe: a:proftpd:proftpd
+  match: 'SSH-[\d.]+-mod_sftp(?:/([\d.]+[a-z]?))?'
+  confidence: 0.7
+
+- product: VNC server
+  cpe: a:vnc:vnc
+  match: '^RFB 00[345]\.\d{3}'
+  cve: false
+  confidence: 0.9
+- product: RealVNC
+  cpe: a:realvnc:vnc
+  match: '^RFB 00[45]\.00[01]'
+  cve: false
+  component: true
+  confidence: 0.6
+- product: Microsoft Remote Desktop
+  cpe: a:microsoft:remote_desktop_services
+  match: '^RDP negotiation'
+  cve: false
+  os: Windows
+  confidence: 0.9
+- product: Microsoft Windows SMB
+  cpe: o:microsoft:windows
+  match: '^SMB dialect='
+  cve: false
+  confidence: 0.85
+- product: Samba
+  cpe: a:samba:samba
+  match: '(?m)^NTLM .*\bnative=Samba ([\d.]+)'
+  confidence: 0.9
+- product: X Window System server
+  cpe: a:x.org:xorg-server
+  match: '^X11 vendor=The X\.Org Foundation release=(\d+)'
+  cve: false
+  confidence: 0.8
+- product: X Window System server
+  cpe: a:x.org:xorg-server
+  match: '^X11 '
+  cve: false
+  confidence: 0.7
+- product: rsync
+  cpe: a:samba:rsync
+  match: '^@RSYNCD: [\d.]+'
+  cve: false
+  confidence: 0.9

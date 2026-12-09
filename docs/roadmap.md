@@ -29,13 +29,29 @@ grows in the order below.
 - Scans split into parts: each scanner its zone's networks, the rest shared by the server
   and the scanners without networks; parts go back to the queue when a scanner goes quiet
 - Scanners only collect; the server matches results to vulnerabilities with its database
+- Rapid7's Recog fingerprints (about 3,700, BSD 2-Clause), translated to Go and checked
+  against their own examples, including favicon hashes
+- Fingerprints as YAML data: about 220 rules naming over 200 products, components (the
+  OpenSSL and PHP behind a web server), web applications and appliances, version probes
+  for web applications; operators add their own with `--fingerprints`
+- Protocol probes for services that wait for the client: SMB (with the Windows build
+  from NTLM), SQL Server, MongoDB, RDP, AMQP, MQTT, X11, PostgreSQL, ZooKeeper, memcached, Redis
+- UDP discovery: DNS, NTP, NetBIOS, SNMP (v3 engine discovery; communities only when
+  listed), IPMI, SSDP, SIP, memcached
+- A YAML check format (read-only GET, HEAD or OPTIONS, or one raw message) and about 80
+  checks; operators add their own with `--checks`
+- End of support for software and operating systems; host OS detection without a login
+- Debian and Ubuntu SSH banners matched against distribution advisories
+- About 140 TCP ports by default
 
 ## Next
 
 1. **Scheduling and users:** scheduled scans; more than one user with roles; passkeys;
    moving the server's background work to a standby server.
-2. **More coverage:** a YAML check format with many more safe checks, UDP discovery,
-   more fingerprints, a built-in KEV snapshot, macOS and Windows application advisories.
+2. **More coverage:** a benchmark against OpenVAS on a lab network of known-vulnerable
+   containers; more fingerprints and checks (community contributions are now YAML only);
+   STARTTLS for SMTP, IMAP and POP3 certificates; a built-in KEV snapshot; macOS and
+   Windows application advisories.
 3. **Signalith:** a change in Signalith that files `vigil:scan` events under
    Vulnerabilities, and Vigil as a scanner choice next to Nmap and OpenVAS.
 4. **Releases:** signed release files with an SBOM and build provenance, packages for

@@ -1050,7 +1050,7 @@ async function pageHosts(v, main) {
       exp.hidden = isOpen;
     });
     rows.push(h('tr', null,
-      h('td', null, toggle, named ? h('span', { class: 'cell-note mono' }, host.ip) : null),
+      h('td', null, toggle, named ? h('span', { class: 'cell-note mono' }, host.ip) : null, hostOSName(services) ? h('span', { class: 'cell-note' }, hostOSName(services)) : null),
       h('td', null, h('div', { class: 'cell-sub' }, services.slice(0, 8).map((s) => chip(null, String(s.port))), services.length > 8 ? chip(null, `+${services.length - 8}`) : null)),
       h('td', { class: 'num' }, host.open_findings),
       h('td', { class: 'num' }, host.kev ? h('span', { class: 'exploit', 'data-level': 'known' }, host.kev) : h('span', { class: 'subtle' }, '0')),
@@ -1083,7 +1083,18 @@ function bannerEl(b) {
 
 function softwareEl(s) {
   const sw = [s.product, s.version].filter(Boolean).join(' ');
-  return sw ? h('span', null, sw, s.distro ? h('span', { class: 'cell-note' }, s.distro) : null) : h('span', { class: 'subtle' }, 'not identified');
+  const parts = (s.components || []).map((c) => [c.product, c.version].filter(Boolean).join(' ')).filter(Boolean);
+  const note = [s.distro, parts.length ? `with ${parts.join(', ')}` : ''].filter(Boolean).join(' · ');
+  return sw ? h('span', null, sw, note ? h('span', { class: 'cell-note' }, note) : null) : h('span', { class: 'subtle' }, 'not identified');
+}
+
+// hostOSName is the most specific operating system a host's services named.
+function hostOSName(services) {
+  let best = '';
+  for (const s of services) {
+    if (s.os && (!best || (s.os.includes(' ') && !best.includes(' ')))) best = s.os;
+  }
+  return best;
 }
 
 function hostDetail(services, findings) {

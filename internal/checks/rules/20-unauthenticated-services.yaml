@@ -1,0 +1,133 @@
+# Copyright 2026 The Vigil authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Services that answer read-only questions without a login.
+
+- id: vigil-elasticsearch-noauth
+  title: Elasticsearch without authentication
+  severity: high
+  cvss: 7.5
+  when: {http: true, product: '^Elasticsearch$'}
+  request: {method: GET, path: '/_cat/indices?h=index&format=json'}
+  match: {status: [200], body: '^\['}
+  evidence: the index list was returned without a login
+  remediation: Turn security on (xpack.security.enabled true), create users, and never expose port 9200 to untrusted networks.
+
+- id: vigil-couchdb-noauth
+  title: CouchDB lists databases without authentication
+  severity: high
+  cvss: 7.5
+  when: {http: true, product: 'CouchDB'}
+  request: {method: GET, path: '/_all_dbs'}
+  match: {status: [200], body: '^\['}
+  remediation: Require valid users for all requests (require_valid_user = true) and set an admin password.
+
+- id: vigil-solr-admin-noauth
+  title: Solr admin API without authentication
+  severity: high
+  cvss: 7.5
+  when: {http: true, product: '^Apache Solr$'}
+  request: {method: GET, path: '/solr/admin/cores?action=STATUS&wt=json'}
+  match: {status: [200], body: '"status"\s*:\s*\{'}
+  remediation: Turn Solr authentication on (security.json) and keep the admin API on a private network.
+
+- id: vigil-kubelet-anonymous
+  title: Kubernetes kubelet API allows anonymous access
+  severity: critical
+  cvss: 9.8
+  when: {http: true, ports: [10250]}
+  request: {method: GET, path: '/pods'}
+  match: {status: [200], body: '"kind"\s*:\s*"PodList"'}
+  evidence: the pod list was returned without credentials
+  remediation: Set --anonymous-auth=false and --authorization-mode=Webhook on every kubelet; anonymous access lets anyone run commands in pods.
+
+- id: vigil-kubelet-readonly
+  title: Kubernetes kubelet read-only port open
+  severity: medium
+  cvss: 5.3
+  when: {http: true, ports: [10255]}
+  request: {method: GET, path: '/pods'}
+  match: {status: [200], body: '"kind"\s*:\s*"PodList"'}
+  remediation: Set --read-only-port=0 on every kubelet; the port shows every pod's configuration.
+
+- id: vigil-k8s-api-anonymous
+  title: Kubernetes API lists resources to anonymous users
+  severity: high
+  cvss: 8.6
+  when: {http: true, product: '^Kubernetes API server$'}
+  request: {method: GET, path: '/api/v1/namespaces'}
+  match: {status: [200], body: '"kind"\s*:\s*"NamespaceList"'}
+  remediation: Remove RBAC bindings that grant system:anonymous or system:unauthenticated more than discovery, or set --anonymous-auth=false.
+
+- id: vigil-etcd-v2-noauth
+  title: etcd keys readable without authentication
+  severity: high
+  cvss: 7.5
+  when: {http: true, ports: [2379]}
+  request: {method: GET, path: '/v2/keys/'}
+  match: {status: [200], body: '"node"\s*:\s*\{'}
+  remediation: Turn on client certificate authentication (--client-cert-auth) and keep etcd on a private network.
+
+- id: vigil-docker-registry-catalog
+  title: Docker registry lists repositories without authentication
+  severity: medium
+  cvss: 5.3
+  when: {http: true, product: '^Docker Registry$'}
+  request: {method: GET, path: '/v2/_catalog'}
+  match: {status: [200], body: '"repositories"\s*:'}
+  remediation: Require authentication on the registry; images often hold secrets.
+
+- id: vigil-prometheus-exposed
+  title: Prometheus reachable without authentication
+  severity: medium
+  cvss: 5.3
+  when: {http: true, product: '^Prometheus$'}
+  request: {method: GET, path: '/api/v1/status/config'}
+  match: {status: [200], body: '"yaml"\s*:'}
+  evidence: the configuration was returned without a login (not copied here)
+  remediation: Put Prometheus behind authentication (web.config basic_auth_users or a proxy); its configuration and metrics map your network.
+
+- id: vigil-consul-agent-exposed
+  title: Consul agent API without ACLs
+  severity: high
+  cvss: 8.1
+  when: {http: true, ports: [8500]}
+  request: {method: GET, path: '/v1/agent/self'}
+  match: {status: [200], body: '"Config"\s*:\s*\{'}
+  remediation: Turn Consul ACLs on with default deny and keep the HTTP API private; with scripts enabled an open agent runs commands.
+
+- id: vigil-hadoop-yarn-noauth
+  title: Hadoop YARN ResourceManager API without authentication
+  severity: critical
+  cvss: 9.8
+  when: {http: true, ports: [8088]}
+  request: {method: GET, path: '/ws/v1/cluster/info'}
+  match: {status: [200], body: '"clusterInfo"\s*:'}
+  remediation: Turn Kerberos authentication on for YARN and keep port 8088 private; the open API is used to run cryptominers.
+
+- id: vigil-jenkins-anonymous-read
+  title: Jenkins readable by anonymous users
+  severity: medium
+  cvss: 5.3
+  when: {http: true, product: '^Jenkins$'}
+  request: {method: GET, path: '/api/json'}
+  match: {status: [200], body: '"jobs"\s*:\s*\['}
+  remediation: Remove Overall/Read from anonymous users (Manage Jenkins, Security); job lists and build logs often leak secrets.
+
+- id: vigil-grafana-anonymous
+  title: Grafana allows anonymous access
+  severity: low
+  cvss: 4.3
+  when: {http: true, product: '^Grafana$'}
+  request: {method: GET, path: '/api/search'}
+  match: {status: [200], body: '^\['}
+  remediation: Turn anonymous access off ([auth.anonymous] enabled = false) unless the dashboards are meant to be public.
+
+- id: vigil-rabbitmq-default-guest
+  title: RabbitMQ management reachable from the network
+  severity: low
+  cvss: 3.7
+  when: {http: true, product: '^RabbitMQ$', ports: [15672]}
+  match: {body: '(?i)RabbitMQ Management'}
+  evidence: the management interface answered on a network address
+  remediation: Keep the management interface on localhost or a management network, and make sure the guest user is removed or limited to localhost.
